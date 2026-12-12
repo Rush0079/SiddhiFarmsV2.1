@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, CreditCard, Printer, Share2, X } from 'lucide-react'
 import UpiPayment from '@/components/upi-payment'
+import { PaymentService } from '@/features/payments'
 import BookingTerms from '@/components/booking-terms'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { WaterParkQrPassCard } from '@/features/waterpark-pass'
@@ -16,6 +17,7 @@ import {
   DEFAULT_RESORT_SERVICE,
   getServicesForMode,
   getBookingModalCopy,
+  formatPendingBookingSummary,
 } from './booking-form.model'
 import styles from './booking-form.module.css'
 
@@ -50,6 +52,7 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
 
   // ─── Booking & Payment State ────────────────────────────────────────────
   const [booking, setBooking] = useState(null)
+  const [paymentConfig, setPaymentConfig] = useState(null)
   const [status, setStatus] = useState('idle') // idle | booking | paying | paid | error
   const [error, setError] = useState('')
 
@@ -148,6 +151,11 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
       }
     }
     loadCoupons()
+    PaymentService.getConfig()
+      .then((res) => {
+        if (res.success && res.config) setPaymentConfig(res.config)
+      })
+      .catch(() => {})
   }, [])
 
   // ─── Re-validate Coupon on Subtotal Change ──────────────────────────────
@@ -366,8 +374,8 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
             <p className="mt-2 font-serif text-2xl">₹{Number(booking.amount).toLocaleString('en-IN')}</p>
             <p className="text-xs text-slate-500">Booking ID · {booking.id}</p>
             <div className="mt-4 space-y-1 text-xs text-slate-500">
-              <p><strong>{booking.service}</strong> · {booking.nights} night{booking.nights > 1 ? 's' : ''}</p>
-              <p>{booking.check_in} → {booking.check_out}</p>
+              <p><strong>{booking.service}</strong> · {formatPendingBookingSummary(booking)}</p>
+              <p>{booking.check_in}{booking.check_out && booking.check_out !== booking.check_in ? ` → ${booking.check_out}` : ''}</p>
               {booking.applied_coupon && <p>Coupon applied · <strong>{booking.applied_coupon}</strong> · –₹{Number(booking.discount).toLocaleString('en-IN')}</p>}
             </div>
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
@@ -375,7 +383,7 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
               <CreditCard size={16} /> {status === 'paying' ? 'Opening payment…' : `Pay ₹${Number(booking.amount).toLocaleString('en-IN')} with Razorpay`}
             </button>
             <p className="mt-3 text-center text-[11px] text-slate-400">Secure UPI · Cards · Netbanking · Wallets via Razorpay</p>
-            <UpiPayment booking={booking} />
+            <UpiPayment booking={booking} initialConfig={paymentConfig} defaultOpen />
           </div>
 
         /* ─── State: Initial Booking Form ────────────────────────────────── */

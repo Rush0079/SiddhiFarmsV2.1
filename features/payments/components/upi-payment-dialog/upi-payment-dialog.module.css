@@ -4,12 +4,32 @@
  */
 
 .upiWrapper {
-  margin-top: 0.75rem;
+  margin-top: 1rem;
+}
+
+.upiDivider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.upiDivider::before,
+.upiDivider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: #dfe7dc;
 }
 
 .upiDetailsCard {
   margin-top: 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   border: 1px solid #dfe7dc;
   background-color: #f7f9f4;
   padding: 1rem;
@@ -19,9 +39,10 @@
 .qrImage {
   margin-left: auto;
   margin-right: auto;
-  height: 11rem;
-  width: 11rem;
-  border-radius: 0.5rem;
+  height: 11.5rem;
+  width: 11.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
   background-color: #ffffff;
   object-fit: contain;
   padding: 0.5rem;

@@ -7,6 +7,7 @@ import Link from 'next/link'
 import Script from 'next/script'
 import { ArrowLeft, Check, CreditCard, Loader2, MapPin, Phone, ShieldCheck, Sparkles, Clock, AlertCircle, Printer, Share2 } from 'lucide-react'
 import UpiPayment from '@/components/upi-payment'
+import { PaymentService } from '@/features/payments'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { WaterParkQrPassCard } from '@/features/waterpark-pass'
 import { LuxuryPageLoader, LuxuryOverlayLoader } from '@/components/luxury-loader'
@@ -14,6 +15,7 @@ import { LuxuryPageLoader, LuxuryOverlayLoader } from '@/components/luxury-loade
 export default function BalancePaymentPage({ params }) {
   const { id } = use(params)
   const [booking, setBooking] = useState(null)
+  const [paymentConfig, setPaymentConfig] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('idle') // idle | paying | paid | error
@@ -22,7 +24,11 @@ export default function BalancePaymentPage({ params }) {
     async function loadBooking() {
       try {
         setLoading(true)
-        const res = await fetch(`/api/bookings/public/${encodeURIComponent(id)}`)
+        const [res, payRes] = await Promise.all([
+          fetch(`/api/bookings/public/${encodeURIComponent(id)}`),
+          PaymentService.getConfig().catch(() => ({ success: false })),
+        ])
+        if (payRes?.success && payRes.config) setPaymentConfig(payRes.config)
         if (!res.ok) {
           const d = await res.json().catch(() => ({}))
           throw new Error(d.error || 'Booking not found')
@@ -239,7 +245,11 @@ export default function BalancePaymentPage({ params }) {
 
                     {/* UPI Fallback */}
                     <div className="pt-2">
-                      <UpiPayment booking={{ id: booking.id, amount: balanceToPay }} />
+                      <UpiPayment
+                        booking={{ id: booking.id, amount: balanceToPay, service: booking.service }}
+                        initialConfig={paymentConfig}
+                        defaultOpen
+                      />
                     </div>
                   </div>
                 </>

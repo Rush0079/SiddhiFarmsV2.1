@@ -67,3 +67,39 @@ export function getBookingModalCopy(mode = BookingModalModes.RESORT) {
     subtitle: BookingFormDefaults.SUBTITLE,
   }
 }
+
+const EVENT_SERVICES_SET = new Set([
+  'Engagement Ceremony',
+  'Birthday Party',
+  'Get Together',
+  'Wedding Ceremony',
+])
+
+const DAY_PASS_SERVICES_SET = new Set([
+  'One Day Tour',
+  WATER_PARK_SERVICE,
+  ...LEGACY_WATER_PARK_SERVICES,
+])
+
+/**
+ * Formats a concise human-readable duration/party summary on the payment card.
+ * Prevents Water Park day passes from displaying overnight stay labels.
+ * @param {Object} [booking={}]
+ * @returns {string}
+ */
+export function formatPendingBookingSummary(booking = {}) {
+  const service = String(booking?.service || '').trim()
+  const guests = Math.max(1, Number(booking?.guests || 1))
+  const nights = Math.max(1, Number(booking?.nights || 1))
+
+  if (DAY_PASS_SERVICES_SET.has(service) || /water\s*park/i.test(service)) {
+    return `${guests} guest${guests === 1 ? '' : 's'} · Day Pass (09:30 AM – 06:00 PM)`
+  }
+  if (EVENT_SERVICES_SET.has(service)) {
+    return `1 day event · ${guests} guest${guests === 1 ? '' : 's'}`
+  }
+  if (booking?.stay_type === 'short_stay' || String(booking?.notes || '').includes('Short Stay')) {
+    return `Day Use / Short Stay · ${guests} guest${guests === 1 ? '' : 's'}`
+  }
+  return `${nights} night${nights > 1 ? 's' : ''} · ${guests} guest${guests === 1 ? '' : 's'}`
+}

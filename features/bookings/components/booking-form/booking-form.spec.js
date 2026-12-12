@@ -13,6 +13,7 @@ import {
   WATER_PARK_SERVICE,
   getServicesForMode,
   getBookingModalCopy,
+  formatPendingBookingSummary,
 } from './booking-form.model.js'
 
 describe('BookingForm Component Suite', () => {
@@ -55,5 +56,24 @@ describe('BookingForm Component Suite', () => {
 
     assert.strictEqual(getBookingModalCopy(BookingModalModes.RESORT).title, 'Resort & Event Bookings')
     assert.strictEqual(getBookingModalCopy(BookingModalModes.WATER_PARK).title, 'Water Park Bookings')
+  })
+
+  test('formatPendingBookingSummary formats Water Park, Event, Short Stay, and Overnight labels accurately', () => {
+    assert.strictEqual(
+      formatPendingBookingSummary({ service: 'Water Park', guests: 8, nights: 1 }),
+      '8 guests · Day Pass (09:30 AM – 06:00 PM)'
+    )
+    assert.strictEqual(
+      formatPendingBookingSummary({ service: 'Wedding Ceremony', guests: 120, nights: 1 }),
+      '1 day event · 120 guests'
+    )
+    assert.strictEqual(
+      formatPendingBookingSummary({ service: 'Master Bedroom', stay_type: 'short_stay', guests: 2, nights: 1 }),
+      'Day Use / Short Stay · 2 guests'
+    )
+    assert.strictEqual(
+      formatPendingBookingSummary({ service: '2 BHK Villa', guests: 6, nights: 2 }),
+      '2 nights · 6 guests'
+    )
   })
 })

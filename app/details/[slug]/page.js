@@ -7,6 +7,8 @@ import { ArrowLeft, ArrowUpRight, Bath, Bed, Calendar, Car, Check, CreditCard, H
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { siteImage } from '@/lib/siteImages'
 import UpiPayment from '@/components/upi-payment'
+import { PaymentService } from '@/features/payments'
+import { formatPendingBookingSummary } from '@/features/bookings/components/booking-form/booking-form.model'
 import BookingTerms from '@/components/booking-terms'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { WaterParkQrPassCard } from '@/features/waterpark-pass'
@@ -261,7 +263,7 @@ function calculateHoursDuration(inStr, outStr) {
   return Number.isInteger(hours) ? `${hours} Hours` : `${hours.toFixed(1)} Hours`
 }
 
-function BookingModal({ slug, config, pricing, user, onClose }) {
+function BookingModal({ slug, config, pricing, user, paymentConfig, onClose }) {
   const isPerPerson = config.priceUnit.includes('person')
   const [form, setForm] = useState({
     name: user?.user_metadata?.full_name || '',
@@ -535,12 +537,16 @@ function BookingModal({ slug, config, pricing, user, onClose }) {
             <p className="eyebrow">Booking created · pending payment</p>
             <p className="mt-2 font-serif text-2xl">₹{Number(booking.amount).toLocaleString('en-IN')}</p>
             <p className="text-xs text-slate-500">Booking ID · {booking.id}</p>
+            <div className="mt-3 space-y-1 text-xs text-slate-500">
+              <p><strong>{booking.service}</strong> · {formatPendingBookingSummary(booking)}</p>
+              <p>{booking.check_in}{booking.check_out && booking.check_out !== booking.check_in ? ` → ${booking.check_out}` : ''}</p>
+            </div>
             {booking.applied_coupon && <p className="mt-2 text-xs text-[#315d4c]">Coupon <strong>{booking.applied_coupon}</strong> · –₹{Number(booking.discount).toLocaleString('en-IN')}</p>}
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
             <button className="button-primary mt-6 w-full" onClick={payNow} disabled={status === 'paying'}>
               <CreditCard size={16} /> {status === 'paying' ? 'Opening payment…' : `Pay ₹${Number(booking.amount).toLocaleString('en-IN')} with Razorpay`}
             </button>
-            <UpiPayment booking={booking} />
+            <UpiPayment booking={booking} initialConfig={paymentConfig} defaultOpen />
           </div>
         ) : (
           <form onSubmit={createBooking} className="grid gap-4 sm:grid-cols-2">
@@ -753,6 +759,7 @@ export default function DetailPage({ params }) {
   const config = DETAILS[slug]
   const [pricing, setPricing] = useState({})
   const [images, setImages] = useState({})
+  const [paymentConfig, setPaymentConfig] = useState(null)
   const [user, setUser] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
   const supabase = useMemo(() => createSupabaseBrowserClient(), [])
@@ -760,6 +767,9 @@ export default function DetailPage({ params }) {
   useEffect(() => {
     fetch('/api/pricing').then(r => r.json()).then(setPricing).catch(() => {})
     fetch('/api/images').then(r => r.json()).then(setImages).catch(() => {})
+    PaymentService.getConfig().then(res => {
+      if (res.success && res.config) setPaymentConfig(res.config)
+    }).catch(() => {})
     supabase.auth.getUser().then(({ data: { user } }) => setUser(user))
   }, [supabase])
 
@@ -853,7 +863,7 @@ export default function DetailPage({ params }) {
           </aside>
         </div>
 
-        {modalOpen && <BookingModal slug={slug} config={config} pricing={pricing} user={user} onClose={() => setModalOpen(false)} />}
+        {modalOpen && <BookingModal slug={slug} config={config} pricing={pricing} user={user} paymentConfig={paymentConfig} onClose={() => setModalOpen(false)} />}
 
         {/* Mobile Sticky Quick Booking Bar */}
         <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between border-t border-white/15 bg-[#173d35]/95 px-5 py-3.5 text-white backdrop-blur-md shadow-2xl lg:hidden">
