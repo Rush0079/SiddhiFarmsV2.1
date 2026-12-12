@@ -8,6 +8,7 @@ import Script from 'next/script'
 import { ArrowLeft, Check, CreditCard, Loader2, MapPin, Phone, ShieldCheck, Sparkles, Clock, AlertCircle, Printer, Share2 } from 'lucide-react'
 import UpiPayment from '@/components/upi-payment'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
+import { WaterParkQrPassCard } from '@/features/waterpark-pass'
 import { LuxuryPageLoader, LuxuryOverlayLoader } from '@/components/luxury-loader'
 
 export default function BalancePaymentPage({ params }) {
@@ -160,6 +161,7 @@ export default function BalancePaymentPage({ params }) {
                   <p className="mt-2 text-sm text-slate-600">
                     Your remaining balance has been cleared successfully. Booking <strong>{booking.id}</strong> is 100% paid and confirmed.
                   </p>
+                  <WaterParkQrPassCard booking={booking} compact />
                   
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                     <a

@@ -41,6 +41,7 @@ import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { showSuccess, showError, showAlert, showConfirm, showToast } from '@/lib/swal'
 import { LuxuryPageLoader } from '@/components/luxury-loader'
 import { summarizeBookingEmailStatus } from '@/features/bookings'
+import { GateScanner } from '@/features/waterpark-pass'
 
 // ─── Admin Domain Components (Component-Based Architecture) ─────────────────
 import AdminHeader from '@/components/admin/admin-header'
@@ -106,7 +107,7 @@ export default function AdminPage() {
   const [coupon, setCoupon] = useState({ code: '', value: '', type: 'percentage' })
   const [newRate, setNewRate] = useState({ name: '', price: '' })
   const [advanceForm, setAdvanceForm] = useState({ code: '', percentage: '50', fixedAmount: '' })
-  const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '', role: 'staff' })
+  const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '', role: 'staff', gateAccess: 'all' })
 
   // Operation flags & modals
   const [saved, setSaved] = useState(false)
@@ -207,8 +208,13 @@ export default function AdminPage() {
         return
       }
 
-      console.log('[UI:AdminPage:AUTH:SUCCESS] Authorized as:', p.role)
-      setProfile(p)
+      const meRes = await adminFetch('/api/me').then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      const resolvedProfile = meRes?.profile || p
+      console.log('[UI:AdminPage:AUTH:SUCCESS] Authorized as:', resolvedProfile.role, 'gate:', resolvedProfile.gate_access)
+      setProfile(resolvedProfile)
+      if (['water_park', 'canteen'].includes(resolvedProfile.gate_access)) {
+        setTab('scanner')
+      }
       await loadAll()
     })()
 
@@ -763,7 +769,7 @@ export default function AdminPage() {
         'Team Account Created',
         `Successfully provisioned account for ${authModal.target.name} (${authModal.target.email}) with role "${authModal.target.role.toUpperCase()}".`
       )
-      setNewAdmin({ name: '', email: '', password: '', role: 'staff' })
+      setNewAdmin({ name: '', email: '', password: '', role: 'staff', gateAccess: 'all' })
       loadAll()
     } catch (err) {
       showError('Authorization Failed', err.message || 'Verification code failed.')
@@ -805,6 +811,21 @@ export default function AdminPage() {
     if (res.ok) {
       showToast(`Role updated to ${role}`)
       loadAll()
+    }
+  }
+
+  async function changeGateAccess(userId, gateAccess) {
+    const res = await adminFetch('/api/admin/customers', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, gateAccess }),
+    })
+    if (res.ok) {
+      showToast('Gate station access updated')
+      loadAll()
+    } else {
+      const d = await res.json().catch(() => ({}))
+      showError('Update Failed', d.error || 'Could not update gate access')
     }
   }
 
@@ -906,6 +927,7 @@ export default function AdminPage() {
 
   const sections = [
     ['overview', 'Overview'],
+    ['scanner', '🎫 QR Scanner'],
     ['bookings', 'All Bookings'],
     ['short_stays', '☀️ Short stays'],
     ...(canManagePricing
@@ -974,6 +996,11 @@ export default function AdminPage() {
             onSelectTab={setTab}
             mounted={mounted}
           />
+        )}
+
+        {/* 4b. Tab: Water Park & Canteen QR Scanner */}
+        {tab === 'scanner' && (
+          <GateScanner onCheckedIn={() => loadAll()} />
         )}
 
         {/* 5. Tab 2: Bookings Ledger */}
@@ -1109,6 +1136,7 @@ export default function AdminPage() {
             creatingAdmin={creatingAdmin}
             onInitiateUser={initiateCreateAdminUser}
             onChangeRole={changeRole}
+            onChangeGateAccess={changeGateAccess}
             onRemoveRole={removeRole}
             onDeleteUser={deleteUserAccount}
           />

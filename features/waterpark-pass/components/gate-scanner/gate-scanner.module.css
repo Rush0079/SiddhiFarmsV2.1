@@ -1,0 +1,43 @@
+.scannerCard {
+  border-radius: 1.5rem;
+  border: 1px solid #dfe7dc;
+  background: #ffffff;
+  padding: 1.5rem;
+  box-shadow: 0 10px 25px -10px rgba(23, 61, 53, 0.1);
+}
+
+.videoStage {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 4 / 3;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #0c2a22;
+  border: 2px solid #315d4c;
+}
+
+.videoFeed {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.reticleOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.reticleBox {
+  width: 62%;
+  aspect-ratio: 1 / 1;
+  border-radius: 1rem;
+  border: 2.5px solid #f6bd50;
+  box-shadow: 0 0 0 9999px rgba(12, 42, 34, 0.42);
+}

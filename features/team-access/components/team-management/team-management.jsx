@@ -3,16 +3,18 @@
 import React from 'react'
 import { Plus, Users, ShieldCheck, Trash2, Loader2 } from 'lucide-react'
 import { TeamManagementDefaults } from './team-management.model'
+import { STAFF_GATE_OPTIONS } from '@/features/waterpark-pass'
 import styles from './team-management.module.css'
 
 export default function TeamManagement({
   customers = [],
   rootAdminId,
-  newAdmin = { name: '', email: '', password: '', role: 'staff' },
+  newAdmin = { name: '', email: '', password: '', role: 'staff', gateAccess: 'all' },
   setNewAdmin,
   creatingAdmin = false,
   onInitiateUser,
   onChangeRole,
+  onChangeGateAccess,
   onRemoveRole,
   onDeleteUser,
 }) {
@@ -29,7 +31,7 @@ export default function TeamManagement({
           Provision authenticated accounts for resort staff or managers. The primary Super Admin account is exclusive.
         </p>
 
-        <form onSubmit={onInitiateUser} className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <form onSubmit={onInitiateUser} className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <label className="text-xs font-semibold text-slate-700">
             Full Name *
             <input
@@ -74,8 +76,23 @@ export default function TeamManagement({
               onChange={(e) => setNewAdmin({ ...newAdmin, role: e.target.value })}
               className="mt-1.5 w-full rounded-xl border border-[#dfe7dc] bg-[#fbfdf9] px-3 py-2 text-sm text-[#173d35] outline-none"
             >
-              <option value="staff">Staff (Bookings &amp; Check-ins)</option>
-              <option value="manager">Manager (Pricing, Content &amp; Coupons)</option>
+              <option value="staff">Staff (Bookings &amp; Gate)</option>
+              <option value="manager">Manager (Pricing &amp; Gate)</option>
+            </select>
+          </label>
+
+          <label className="text-xs font-semibold text-slate-700">
+            Gate / Station *
+            <select
+              value={newAdmin.gateAccess || 'all'}
+              onChange={(e) => setNewAdmin({ ...newAdmin, gateAccess: e.target.value })}
+              className="mt-1.5 w-full rounded-xl border border-[#dfe7dc] bg-[#fbfdf9] px-3 py-2 text-sm text-[#173d35] outline-none"
+            >
+              {STAFF_GATE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -151,15 +168,31 @@ export default function TeamManagement({
                           <ShieldCheck size={13} className="text-[#315d4c]" /> Super Admin (Owner)
                         </span>
                       ) : (
-                        <select
-                          className="m-0 w-auto rounded-lg border border-slate-200 bg-white py-1.5 pl-2.5 pr-8 text-xs font-medium text-slate-800"
-                          value={user.role}
-                          onChange={(e) => onChangeRole(user.id, e.target.value)}
-                        >
-                          <option value="customer">Customer</option>
-                          <option value="staff">Staff</option>
-                          <option value="manager">Manager</option>
-                        </select>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            className="m-0 w-auto rounded-lg border border-slate-200 bg-white py-1.5 pl-2.5 pr-8 text-xs font-medium text-slate-800"
+                            value={user.role}
+                            onChange={(e) => onChangeRole(user.id, e.target.value)}
+                          >
+                            <option value="customer">Customer</option>
+                            <option value="staff">Staff</option>
+                            <option value="manager">Manager</option>
+                          </select>
+                          {user.role !== 'customer' && onChangeGateAccess && (
+                            <select
+                              aria-label="Gate station permission"
+                              className="m-0 w-auto rounded-lg border border-emerald-200 bg-emerald-50/70 py-1.5 pl-2.5 pr-8 text-xs font-semibold text-[#173d35]"
+                              value={user.gate_access || 'all'}
+                              onChange={(e) => onChangeGateAccess(user.id, e.target.value)}
+                            >
+                              {STAFF_GATE_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
                       )}
                     </td>
                     <td className="py-3 text-right">

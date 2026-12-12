@@ -9,6 +9,7 @@ import { siteImage } from '@/lib/siteImages'
 import UpiPayment from '@/components/upi-payment'
 import BookingTerms from '@/components/booking-terms'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
+import { WaterParkQrPassCard } from '@/features/waterpark-pass'
 import { executeRecaptcha } from '@/lib/recaptcha-client'
 import SiddhiLogo from '@/components/siddhi-logo'
 
@@ -504,6 +505,7 @@ function BookingModal({ slug, config, pricing, user, onClose }) {
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#315d4c] text-white"><Check /></div>
             <h3 className="font-serif text-2xl text-[#173d35]">Payment successful</h3>
             <p className="mt-2 text-sm text-slate-600">Booking <strong>{booking.id}</strong> is confirmed. Our team will be in touch shortly.</p>
+            <WaterParkQrPassCard booking={booking} compact />
             
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <a

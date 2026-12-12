@@ -76,8 +76,8 @@ describe('Booking Email Isolation & Excel Attachment Security Suite', () => {
   })
 
   test('buildPaidBookingMailPayloads never attaches xlsx to guestMail and never emails xlsx to booking.email', async () => {
-    const result = await buildPaidBookingMailPayloads({
-      booking: { ...sampleBooking, email: 'test.dev+guest@gmail.com' },
+    const resortResult = await buildPaidBookingMailPayloads({
+      booking: { ...sampleBooking, service: '2 BHK Villa', email: 'test.dev+guest@gmail.com' },
       last30DaysBookings: [sampleBooking],
       paymentSource: 'Razorpay',
       fromAddress: 'Siddhi Farms Resort and Water Park <noreply@siddhi.com>',
@@ -86,22 +86,39 @@ describe('Booking Email Isolation & Excel Attachment Security Suite', () => {
       sendOwners: true,
     })
 
-    // Guest mail must exist, contain invoice/terms/maps, and strictly NO attachments/cc/bcc
-    assert.ok(result.guestMail)
-    assert.strictEqual(result.guestMail.to, 'test.dev+guest@gmail.com')
-    assert.strictEqual(result.guestMail.attachments, undefined)
-    assert.strictEqual(result.guestMail.cc, undefined)
-    assert.strictEqual(result.guestMail.bcc, undefined)
-    assert.ok(result.guestMail.subject.startsWith('Payment received — booking SFR-MAIL01'))
-    assert.ok(result.guestMail.html.includes('Booking Terms & House Rules'))
-    assert.ok(result.guestMail.html.includes('Open Siddhi Farms Resort and Water Park in Google Maps'))
+    // Non-waterpark guest mail has strictly ZERO attachments, cc, or bcc
+    assert.ok(resortResult.guestMail)
+    assert.strictEqual(resortResult.guestMail.to, 'test.dev+guest@gmail.com')
+    assert.strictEqual(resortResult.guestMail.attachments, undefined)
+    assert.strictEqual(resortResult.guestMail.cc, undefined)
+    assert.strictEqual(resortResult.guestMail.bcc, undefined)
+    assert.ok(resortResult.guestMail.subject.startsWith('Payment received — booking SFR-MAIL01'))
+    assert.ok(resortResult.guestMail.html.includes('Booking Terms & House Rules'))
+    assert.ok(resortResult.guestMail.html.includes('Open Siddhi Farms Resort and Water Park in Google Maps'))
 
     // Owner Excel mail goes ONLY to non-customer owner email(s)
-    assert.strictEqual(result.ownerMails.length, 1)
-    assert.strictEqual(result.ownerMails[0].to, 'owner@siddhifarms.com')
-    assert.strictEqual(result.ownerMails[0].attachments.length, 1)
-    assert.ok(result.ownerMails[0].attachments[0].filename.endsWith('.xlsx'))
-    assert.ok(Buffer.isBuffer(result.ownerMails[0].attachments[0].content))
-    assert.deepStrictEqual(result.skippedOwnerMatches, ['testdev@gmail.com'])
+    assert.strictEqual(resortResult.ownerMails.length, 1)
+    assert.strictEqual(resortResult.ownerMails[0].to, 'owner@siddhifarms.com')
+    assert.strictEqual(resortResult.ownerMails[0].attachments.length, 1)
+    assert.ok(resortResult.ownerMails[0].attachments[0].filename.endsWith('.xlsx'))
+    assert.ok(Buffer.isBuffer(resortResult.ownerMails[0].attachments[0].content))
+    assert.deepStrictEqual(resortResult.skippedOwnerMatches, ['testdev@gmail.com'])
+
+    // Water Park paid guest mail embeds ONLY inline QR pass PNG (never .xlsx!)
+    const wpResult = await buildPaidBookingMailPayloads({
+      booking: { ...sampleBooking, service: 'Water Park', guests: 8, email: 'guest8@example.com' },
+      last30DaysBookings: [sampleBooking],
+      paymentSource: 'Razorpay',
+      fromAddress: 'Siddhi Farms Resort and Water Park <noreply@siddhi.com>',
+      owners: ['owner@siddhifarms.com'],
+      sendCustomer: true,
+      sendOwners: true,
+    })
+    assert.strictEqual(wpResult.guestMail.attachments.length, 1)
+    assert.strictEqual(wpResult.guestMail.attachments[0].contentType, 'image/png')
+    assert.strictEqual(wpResult.guestMail.attachments[0].cid, 'waterpark-pass-qr')
+    assert.strictEqual(wpResult.guestMail.attachments.some((a) => String(a.filename).endsWith('.xlsx')), false)
+    assert.ok(wpResult.guestMail.html.includes('Admits 8 Guest(s)'))
+    assert.ok(wpResult.guestMail.html.includes('cid:waterpark-pass-qr'))
   })
 })

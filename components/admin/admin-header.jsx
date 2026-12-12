@@ -15,8 +15,10 @@
 'use client'
 
 import React from 'react'
-import { ArrowLeft, LogOut } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, LogOut, QrCode } from 'lucide-react'
 import SiddhiLogo from '@/components/siddhi-logo'
+import { getGateAccessLabel } from '@/features/waterpark-pass'
 
 /**
  * AdminHeader Component
@@ -39,13 +41,19 @@ export default function AdminHeader({ profile, onSignOut }) {
           <div>
             <p className="font-serif text-xl">Siddhi Admin</p>
             <p className="text-[10px] uppercase tracking-[.18em] text-white/55">
-              Operations centre · {profile?.role?.replace('_', ' ') || 'staff'}
+              Operations centre · {getGateAccessLabel(profile?.gate_access, profile?.role)}
             </p>
           </div>
         </div>
 
         {/* Navigation & Sign Out */}
         <div className="flex items-center gap-3">
+          <Link
+            href="/admin/scanner"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#f6bd50] px-3.5 py-2 text-xs font-bold text-[#173d35] shadow-xs hover:bg-[#ffd075] transition-colors"
+          >
+            <QrCode size={14} /> Gate QR Scanner
+          </Link>
           <a
             href="/"
             className="flex items-center gap-2 text-sm text-white/70 hover:text-white transition-colors"

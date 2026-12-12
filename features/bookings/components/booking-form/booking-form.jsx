@@ -5,6 +5,7 @@ import { ArrowUpRight, Check, CreditCard, Printer, Share2, X } from 'lucide-reac
 import UpiPayment from '@/components/upi-payment'
 import BookingTerms from '@/components/booking-terms'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
+import { WaterParkQrPassCard } from '@/features/waterpark-pass'
 import { executeRecaptcha } from '@/lib/recaptcha-client'
 import { LuxuryOverlayLoader } from '@/shared/components/luxury-loader/luxury-loader'
 import { SERVICE_KEYS, formatTime12h, calculateHoursDuration } from '@/lib/helpers/formatting'
@@ -346,6 +347,7 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#315d4c] text-white"><Check /></div>
             <h3 className="font-serif text-2xl text-[#173d35]">Payment successful</h3>
             <p className="mt-2 text-sm text-slate-600">Booking <strong>{booking?.id}</strong> is confirmed. A team member will be in touch shortly.</p>
+            <WaterParkQrPassCard booking={booking} compact />
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <a href={getWhatsAppShareUrl(booking)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-[#20bd5a]">
                 <Share2 size={16} /> Send to WhatsApp

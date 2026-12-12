@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { BOOKING_TERMS } from '@/lib/booking-terms'
+import { WaterParkQrPassCard } from '@/features/waterpark-pass'
 
 function displayTime(value, fallback) {
   const [hours, minutes] = String(value || fallback).split(':').map(Number)
@@ -192,6 +193,9 @@ export default function InvoicePage() {
                 </div>
               </div>
             </div>
+
+            {/* Water Park Entry & Lunch Digital QR Pass (auto-shown for paid Water Park bookings) */}
+            <WaterParkQrPassCard booking={booking} />
 
             {/* Line Items Table */}
             <div className="mt-8">

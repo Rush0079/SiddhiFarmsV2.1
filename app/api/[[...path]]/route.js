@@ -92,6 +92,11 @@ import {
   handleAuthLogout,
   handleGetMe,
 } from '@/lib/api/handlers/admin-users'
+import {
+  handleGetPublicWaterParkPass,
+  handleLookupWaterParkPass,
+  handleCheckInWaterParkPass,
+} from '@/lib/api/handlers/waterpark-pass'
 
 /**
  * GET Dispatcher - Centralized Read Operations
@@ -169,6 +174,14 @@ export async function GET(request, { params }) {
     // 13. GET /api/flash-sale
     if (path[0] === 'flash-sale') {
       return handleGetFlashSale(admin)
+    }
+
+    // 14. GET /api/waterpark-pass/public & /api/waterpark-pass/lookup
+    if (path[0] === 'waterpark-pass' && path[1] === 'public') {
+      return handleGetPublicWaterParkPass(admin, request)
+    }
+    if (path[0] === 'waterpark-pass' && path[1] === 'lookup') {
+      return handleLookupWaterParkPass(admin, request)
     }
 
     console.warn(`[API:ROUTER:NOT_FOUND] Unrecognized GET path: /api/${routeKey}`)
@@ -299,7 +312,12 @@ export async function POST(request, { params }) {
       return handleAuth2FaVerify(admin, body, request)
     }
 
-    // 19. POST /api/auth/logout | /api/auth/signout
+    // 19. POST /api/waterpark-pass/checkin
+    if (path[0] === 'waterpark-pass' && path[1] === 'checkin') {
+      return handleCheckInWaterParkPass(admin, body, request)
+    }
+
+    // 20. POST /api/auth/logout | /api/auth/signout
     if (path[0] === 'auth' && (path[1] === 'logout' || path[1] === 'signout')) {
       return handleAuthLogout(request)
     }
