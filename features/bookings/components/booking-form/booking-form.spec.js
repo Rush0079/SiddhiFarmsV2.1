@@ -5,7 +5,15 @@
 
 import { test, describe } from 'node:test'
 import assert from 'node:assert'
-import { BookingFormSteps, SHORT_STAY_PRESETS, BookingFormDefaults } from './booking-form.model.js'
+import {
+  BookingFormSteps,
+  SHORT_STAY_PRESETS,
+  BookingFormDefaults,
+  BookingModalModes,
+  WATER_PARK_SERVICE,
+  getServicesForMode,
+  getBookingModalCopy,
+} from './booking-form.model.js'
 
 describe('BookingForm Component Suite', () => {
   test('SHORT_STAY_PRESETS has valid hours and labels', () => {
@@ -25,5 +33,26 @@ describe('BookingForm Component Suite', () => {
   test('BookingFormDefaults contains title & subtitle', () => {
     assert.ok(BookingFormDefaults.TITLE.length > 0)
     assert.ok(BookingFormDefaults.SUBTITLE.length > 0)
+  })
+
+  test('getServicesForMode excludes Mini Water Park from resort mode and isolates it in water_park mode', () => {
+    const all = [
+      'Master Bedroom',
+      '2 BHK Villa',
+      '4 BHK Villa',
+      'One Day Tour',
+      'Mini Water Park',
+      'Wedding Ceremony',
+    ]
+    const resortServices = getServicesForMode(all, BookingModalModes.RESORT)
+    assert.strictEqual(resortServices.includes(WATER_PARK_SERVICE), false)
+    assert.ok(resortServices.includes('Master Bedroom'))
+    assert.ok(resortServices.includes('Wedding Ceremony'))
+
+    const waterParkServices = getServicesForMode(all, BookingModalModes.WATER_PARK)
+    assert.deepStrictEqual(waterParkServices, [WATER_PARK_SERVICE])
+
+    assert.strictEqual(getBookingModalCopy(BookingModalModes.RESORT).title, 'Resort Bookings & Function Booking')
+    assert.strictEqual(getBookingModalCopy(BookingModalModes.WATER_PARK).title, 'Water Park Bookings')
   })
 })

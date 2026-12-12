@@ -43,7 +43,7 @@ export default function GallerySection({ img }) {
               transition={{ duration: 0.5, delay: idx * 0.08 }}
               className="gallery-tile luxury-card"
             >
-              <img src={img(imageKey)} alt={`${label} at Siddhi Farm Resort`} loading="lazy" />
+              <img src={img(imageKey)} alt={`${label} at Siddhi Farms Resort and Water Park`} loading="lazy" />
               <figcaption>{label}</figcaption>
             </motion.figure>
           ))}

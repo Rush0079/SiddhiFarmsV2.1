@@ -8,6 +8,6 @@ export const BookingTermsDefaults = {
   FALLBACK_VERSION: '2026',
   CHECKBOX_LABEL_PREFIX: 'I have read and agree to the',
   CHECKBOX_LINK_TEXT: 'Terms & Conditions',
-  MODAL_SUBTITLE_SUFFIX: 'Siddhi Farm Resort',
+  MODAL_SUBTITLE_SUFFIX: 'Siddhi Farms Resort and Water Park',
   CONFIRM_BUTTON_TEXT: 'Accept & Continue'
 };

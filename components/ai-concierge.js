@@ -20,7 +20,7 @@ export default function AiConcierge() {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: '🌿 Namaste! Welcome to **Siddhi Farm Resort**. I am your AI Resort Concierge. Ask me anything about our farm stays, 4–5 hours short stays, water park, event celebrations, or directions!',
+      text: '🌿 Namaste! Welcome to **Siddhi Farms Resort and Water Park**. I am your AI Resort Concierge. Ask me anything about our farm stays, 4–5 hours short stays, water park, event celebrations, or directions!',
     },
   ])
   const [loading, setLoading] = useState(false)

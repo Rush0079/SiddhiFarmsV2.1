@@ -5,7 +5,7 @@
 
 export const LoginCardDefaults = {
   TITLE: 'Administrative Gateway',
-  SUBTITLE: 'Authorized access to Siddhi Farm operations & booking management.',
+  SUBTITLE: 'Authorized access to Siddhi Farms Resort and Water Park operations & booking management.',
   TIMEOUT_MESSAGE: 'Session expired due to inactivity. Please sign in again.',
   SUBMIT_BUTTON_TEXT: 'Authenticate & Proceed',
 }

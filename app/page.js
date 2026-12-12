@@ -55,8 +55,8 @@ import BookingForm from '@/components/customer/booking-form'
  */
 export default function HomePage() {
   // ─── State Management ─────────────────────────────────────────────────────
-  /** @state {boolean} bookingOpen - Controls booking modal visibility */
-  const [bookingOpen, setBookingOpen] = useState(false)
+  /** @state {null|'resort'|'water_park'} bookingMode - Controls booking modal mode & visibility */
+  const [bookingMode, setBookingMode] = useState(null)
 
   /** @state {Object|null} user - Authenticated Supabase user object */
   const [user, setUser] = useState(null)
@@ -260,14 +260,16 @@ export default function HomePage() {
           profile={profile}
           flashSale={flashSale}
           saleTimeRemaining={saleTimeRemaining}
-          onBookingOpen={() => setBookingOpen(true)}
+          onBookingOpen={() => setBookingMode('resort')}
+          onWaterParkBookingOpen={() => setBookingMode('water_park')}
           onSignOut={handleSignOut}
         />
 
         {/* 2. Hero Section */}
         <HeroSection
           heroImage={img('homeHero')}
-          onBookingOpen={() => setBookingOpen(true)}
+          onBookingOpen={() => setBookingMode('resort')}
+          onWaterParkBookingOpen={() => setBookingMode('water_park')}
         />
 
         {/* 3. Property Highlights Stats Bar */}
@@ -283,7 +285,7 @@ export default function HomePage() {
         <StayCards
           pricing={pricing}
           img={img}
-          onBookingOpen={() => setBookingOpen(true)}
+          onBookingOpen={() => setBookingMode('resort')}
         />
 
         {/* 7. Promotional Flash Sale Showcase Banner */}
@@ -291,7 +293,7 @@ export default function HomePage() {
           <FlashSaleShowcase
             flashSale={flashSale}
             timeLeft={saleTimeRemaining}
-            onBook={() => setBookingOpen(true)}
+            onBook={() => setBookingMode('resort')}
           />
         )}
 
@@ -305,12 +307,13 @@ export default function HomePage() {
         <Footer />
 
         {/* 11. Interactive Multi-Step Reservation Modal */}
-        {bookingOpen && (
+        {bookingMode && (
           <BookingForm
+            mode={bookingMode}
             pricing={pricing}
             user={user}
             flashSale={flashSale}
-            onClose={() => setBookingOpen(false)}
+            onClose={() => setBookingMode(null)}
           />
         )}
       </main>

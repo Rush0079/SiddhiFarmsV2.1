@@ -4,7 +4,7 @@
  */
 
 export const LuxuryLoaderDefaults = {
-  PAGE_TITLE: 'Siddhi Farm Resort',
+  PAGE_TITLE: 'Siddhi Farms Resort and Water Park',
   PAGE_SUBTITLE: 'Loading experience...',
   OVERLAY_TITLE: 'Authenticating...',
   OVERLAY_SUBTITLE: 'Redirecting to your dashboard',

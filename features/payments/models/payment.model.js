@@ -24,7 +24,7 @@ export const PaymentClaimStatus = {
  * @param {string} options.bookingId
  * @returns {string|null}
  */
-export function buildUpiDeepLink({ upiId, upiName = 'Siddhi Farm Resort', amount, bookingId }) {
+export function buildUpiDeepLink({ upiId, upiName = 'Siddhi Farms Resort and Water Park', amount, bookingId }) {
   if (!upiId) return null
   const safeAmount = Number(amount) || 0
   return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${safeAmount}&cu=INR&tn=${encodeURIComponent(`Booking ${bookingId}`)}`

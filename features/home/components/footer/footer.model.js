@@ -9,6 +9,6 @@ export const FooterDefaults = {
   INSTAGRAM_URL: 'https://www.instagram.com/siddhi_farm_resort',
   MAPS_URL: 'https://maps.app.goo.gl/iBiKXi45sJ99vrV69',
   LOCATION_LABEL: 'Maharashtra, India',
-  COPYRIGHT: '© 2026 Siddhi Farm Resort · All Rights Reserved · Come as you are',
+  COPYRIGHT: '© 2026 Siddhi Farms Resort and Water Park · All Rights Reserved · Come as you are',
   DEVELOPER_NAME: 'Rushikesh Nigade'
 };

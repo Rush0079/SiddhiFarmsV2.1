@@ -24,7 +24,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
-const RESORT_NAME = 'Siddhi Farm Resort'
+const RESORT_NAME = 'Siddhi Farms Resort and Water Park'
 const DEFAULT_PHONE = '9552265572'
 const GOOGLE_MAPS_LINK = 'https://maps.app.goo.gl/iBiKXi45sJ99vrV69'
 const CANDIDATE_MODELS = ['gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-2.5-flash', 'gemini-flash-latest']
@@ -152,7 +152,7 @@ TONE & GUIDELINES:
   } catch (error) {
     console.error('[API:CHAT:FATAL_ERROR]', error?.message || error)
     return NextResponse.json({
-      reply: `Thank you for reaching out to Siddhi Farm Resort! For immediate assistance, feel free to call or WhatsApp our resort manager at +91 ${DEFAULT_PHONE}, or click the "Reserve" button on the website to view room availability. 🌿`,
+      reply: `Thank you for reaching out to ${RESORT_NAME}! For immediate assistance, feel free to call or WhatsApp our resort manager at +91 ${DEFAULT_PHONE}, or click the "Resort Bookings & Function Booking" or "Water Park Bookings" button on the website to reserve. 🌿`,
     })
   }
 }
@@ -164,7 +164,7 @@ function generateSmartFallbackReply(query, pricing) {
   const q = query.toLowerCase()
 
   if (q.includes('rate') || q.includes('price') || q.includes('cost') || q.includes('tariff') || q.includes('charge')) {
-    return `🌴 *Siddhi Farm Resort Rates & Packages:*
+    return `🌴 *${RESORT_NAME} Rates & Packages:*
 
 • *Master Bedroom:* ₹4,500/night (or 50% off for 4-5 hours Short Stay)
 • *2 BHK Villa:* ₹9,000/night (Private Villa with Pool Access)
@@ -189,7 +189,7 @@ Simply open the booking window, select **"☀️ Day Use / Short Stay (4-5 Hrs)"
   }
 
   if (q.includes('location') || q.includes('where') || q.includes('map') || q.includes('address') || q.includes('reach') || q.includes('distance')) {
-    return `📍 *Siddhi Farm Resort Location & Navigation:*
+    return `📍 *${RESORT_NAME} Location & Navigation:*
 
 • *Google Maps Link:* ${GOOGLE_MAPS_LINK}
 • *Helpline / WhatsApp:* +91 ${DEFAULT_PHONE}
@@ -207,7 +207,7 @@ We are nestled in a peaceful, lush green countryside setting easily accessible b
   }
 
   if (q.includes('event') || q.includes('wedding') || q.includes('birthday') || q.includes('engagement') || q.includes('party')) {
-    return `🎉 *Event Celebrations at Siddhi Farm Resort:*
+    return `🎉 *Event Celebrations at ${RESORT_NAME}:*
 
 We host single-day celebration packages including:
 • *Birthday Parties:* ₹12,000 (Evening / Afternoon lawn access)
@@ -218,7 +218,7 @@ We host single-day celebration packages including:
 All events include open lawns, shaded banquet areas, music system support, and clean washroom facilities.`
   }
 
-  return `🌿 Welcome to *Siddhi Farm Resort*!
+  return `🌿 Welcome to *${RESORT_NAME}*!
 
 We offer peaceful farm stays (Master Bedrooms & Private Villas), 4–5 hours Day-Use short stays, Mini Water Park fun, and celebration venues for weddings, engagements, and birthdays.
 

@@ -25,7 +25,7 @@ describe('Payment Feature Model Suite', () => {
   test('buildUpiDeepLink generates correct upi:// scheme', () => {
     const link = buildUpiDeepLink({
       upiId: 'siddhi@icici',
-      upiName: 'Siddhi Farm Resort',
+      upiName: 'Siddhi Farms Resort and Water Park',
       amount: 4500,
       bookingId: 'SF-999',
     })

@@ -43,7 +43,7 @@ export default function PaymentsConfig({
         <label className="text-xs font-semibold text-slate-700">
           Payee name
           <input
-            placeholder="Siddhi Farm Resort"
+            placeholder="Siddhi Farms Resort and Water Park"
             value={payments.upiName || ''}
             onChange={(e) => setPayments({ ...payments, upiName: e.target.value })}
             className="mt-1 w-full rounded-xl border border-[#dfe7dc] bg-[#fbfdf9] px-3 py-2 text-sm text-[#173d35] outline-none"

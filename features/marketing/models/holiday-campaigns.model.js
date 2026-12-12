@@ -337,7 +337,7 @@ export function getHolidayCampaignVariant(availability, campaign, stage) {
   return {
     variant: 'full_stay_and_tour',
     subjectLine: `🌿 Exclusive ${holidayShort} Getaway: ${discount}% OFF Villas & Day Celebrations`,
-    headline: `Experience the Ultimate ${holidayShort} Escape at Siddhi Farm Resort`,
+    headline: `Experience the Ultimate ${holidayShort} Escape at Siddhi Farms Resort and Water Park`,
     subheadline: `Private pool villas, peaceful master bedrooms, and thrilling water park excursions await you and your family. Enjoy an exclusive ${discount}% discount as our valued guest.`,
     badge: '🏡 VILLAS & TOURS OPEN',
     urgencyText: `Available: ${availability.availableStayServices.join(' · ')}`,

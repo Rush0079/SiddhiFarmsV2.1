@@ -129,7 +129,7 @@ export default function InvoicePage() {
             <div className="flex flex-wrap items-start justify-between gap-6">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-widest text-[#d5b36a]">Official Tax Invoice & Receipt</p>
-                <h1 className="mt-1 font-serif text-3xl sm:text-4xl">Siddhi Farm Resort</h1>
+                <h1 className="mt-1 font-serif text-3xl sm:text-4xl">Siddhi Farms Resort and Water Park</h1>
                 <p className="mt-2 text-xs text-white/70">A luxury agro-tourism getaway · Maharashtra, India</p>
                 <p className="text-xs text-white/70">Helpline: +91 7083682768 · info@siddhifarm.com</p>
               </div>
@@ -272,7 +272,7 @@ export default function InvoicePage() {
 
             {/* Footer Notice */}
             <div className="mt-10 rounded-2xl border border-dashed border-[#dfe7dc] bg-[#fbfdf9] p-5 text-center text-xs text-slate-500">
-              <p className="font-medium text-slate-700">Thank you for booking with Siddhi Farm Resort!</p>
+              <p className="font-medium text-slate-700">Thank you for booking with Siddhi Farms Resort and Water Park!</p>
               <p className="mt-1">For any modifications or inquiries, please contact our helpline at <strong>+91 7083682768</strong> or show this invoice at the front desk upon arrival.</p>
             </div>
           </div>

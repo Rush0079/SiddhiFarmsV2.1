@@ -11,7 +11,8 @@ export const SiddhiLogoVariants = {
 
 export const SiddhiLogoBrand = {
   NAME: 'SIDDHI FARMS',
-  TAGLINE: 'FARM & RESORT · PUNE',
+  TAGLINE: 'RESORT & WATER PARK · PUNE',
+  FULL_NAME: 'Siddhi Farms Resort and Water Park',
 }
 
 /**

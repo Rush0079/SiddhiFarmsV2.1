@@ -165,3 +165,24 @@ export function formatIstIsoDate(value = new Date()) {
     day: '2-digit',
   }).format(parsed)
 }
+
+const WATER_PARK_SERVICES = new Set([
+  'Mini Water Park',
+  'One Day Tour + Mini Water Park',
+])
+
+/**
+ * Classifies a booking as 'Water Park' or 'Resort' for owner Excel reports.
+ * @param {Object|null|undefined} booking
+ * @returns {'Water Park'|'Resort'}
+ */
+export function getBookingCategory(booking) {
+  const service = String(booking?.service || '').trim()
+  if (WATER_PARK_SERVICES.has(service) || /water\s*park/i.test(service)) {
+    return 'Water Park'
+  }
+  if (String(booking?.stay_type || '').trim().toLowerCase() === 'water_park') {
+    return 'Water Park'
+  }
+  return 'Resort'
+}

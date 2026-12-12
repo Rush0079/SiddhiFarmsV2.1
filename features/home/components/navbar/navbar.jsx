@@ -2,12 +2,20 @@
 
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowUpRight, Clock, LogOut, Menu, User, X, Zap } from 'lucide-react'
+import { ArrowUpRight, Clock, LogOut, Menu, User, Waves, X, Zap } from 'lucide-react'
 import SiddhiLogo from '@/components/siddhi-logo'
 import { getNavLinks, isStaffRole } from './navbar.model'
 import styles from './navbar.module.css'
 
-export default function Navbar({ user, profile, flashSale, saleTimeRemaining, onBookingOpen, onSignOut }) {
+export default function Navbar({
+  user,
+  profile,
+  flashSale,
+  saleTimeRemaining,
+  onBookingOpen,
+  onWaterParkBookingOpen,
+  onSignOut,
+}) {
   const [menuOpen, setMenuOpen] = useState(false)
   const navLinks = getNavLinks()
   const isStaff = profile && isStaffRole(profile.role)
@@ -73,14 +81,14 @@ export default function Navbar({ user, profile, flashSale, saleTimeRemaining, on
           </motion.a>
 
           {/* Desktop Navigation Links */}
-          <div className="hidden items-center gap-2 text-sm font-medium text-white/85 md:flex">
+          <div className="hidden items-center gap-1 text-sm font-medium text-white/85 xl:flex">
             {navLinks.map(([href, label]) => (
               <motion.a
                 key={href}
                 href={href}
                 whileHover={{ y: -1, backgroundColor: 'rgba(255, 255, 255, 0.12)' }}
                 whileTap={{ scale: 0.95 }}
-                className="rounded-full px-4 py-1.5 text-white/85 transition-colors duration-200 hover:text-white"
+                className="rounded-full px-3 py-1.5 text-white/85 transition-colors duration-200 hover:text-white whitespace-nowrap"
               >
                 {label}
               </motion.a>
@@ -90,23 +98,23 @@ export default function Navbar({ user, profile, flashSale, saleTimeRemaining, on
                 href="/admin"
                 whileHover={{ y: -1, backgroundColor: 'rgba(246, 189, 80, 0.15)' }}
                 whileTap={{ scale: 0.95 }}
-                className="rounded-full px-4 py-1.5 text-[#f6bd50] font-semibold transition-colors duration-200 hover:text-white"
+                className="rounded-full px-3 py-1.5 text-[#f6bd50] font-semibold transition-colors duration-200 hover:text-white whitespace-nowrap"
               >
                 Admin
               </motion.a>
             )}
           </div>
 
-          {/* Desktop Auth Controls & CTA */}
-          <div className="hidden items-center gap-3 md:flex">
+          {/* Desktop Auth Controls & CTAs */}
+          <div className="hidden items-center gap-2 xl:flex">
             {user ? (
               <>
-                <span className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white"><User size={13} /> {profile?.full_name || user.email}</span>
+                <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white max-w-[140px] truncate"><User size={13} className="shrink-0" /> <span className="truncate">{profile?.full_name || user.email}</span></span>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={onSignOut}
-                  className="rounded-full border border-white/25 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10 cursor-pointer"
+                  className="rounded-full border border-white/25 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10 cursor-pointer whitespace-nowrap"
                 >
                   <LogOut size={13} className="mr-1 inline" /> Sign out
                 </motion.button>
@@ -116,7 +124,7 @@ export default function Navbar({ user, profile, flashSale, saleTimeRemaining, on
                 whileHover={{ scale: 1.05, y: -1 }}
                 whileTap={{ scale: 0.95 }}
                 href="/login"
-                className="rounded-full border border-white/25 px-4 py-1.5 text-xs text-white/85 hover:bg-white/10 hover:border-white/40 transition-all shadow-xs"
+                className="rounded-full border border-white/25 px-3.5 py-1.5 text-xs text-white/85 hover:bg-white/10 hover:border-white/40 transition-all shadow-xs whitespace-nowrap"
               >
                 Sign in
               </motion.a>
@@ -124,17 +132,25 @@ export default function Navbar({ user, profile, flashSale, saleTimeRemaining, on
             <motion.button
               whileHover={{ scale: 1.04, y: -1 }}
               whileTap={{ scale: 0.96 }}
-              className="button-light shimmer-button inline-flex items-center gap-2 rounded-full bg-white text-[#173d35] px-5 py-2 text-xs sm:text-sm font-bold shadow-lg hover:bg-[#f3f5ef] hover:shadow-xl transition-all cursor-pointer"
+              className="button-light shimmer-button inline-flex items-center gap-1.5 rounded-full bg-white text-[#173d35] px-4 py-2 text-xs font-bold shadow-lg hover:bg-[#f3f5ef] hover:shadow-xl transition-all cursor-pointer whitespace-nowrap"
               onClick={onBookingOpen}
             >
-              Plan your visit <ArrowUpRight size={16} />
+              Resort Bookings &amp; Function Booking <ArrowUpRight size={15} />
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.04, y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              className="shimmer-button inline-flex items-center gap-1.5 rounded-full border border-[#f6bd50]/60 bg-[#173d35]/90 text-[#f7ebd0] px-4 py-2 text-xs font-bold shadow-lg hover:bg-[#21554a] hover:border-[#f6bd50] transition-all cursor-pointer whitespace-nowrap"
+              onClick={onWaterParkBookingOpen}
+            >
+              <Waves size={14} className="text-[#f6bd50]" /> Water Park Bookings <ArrowUpRight size={15} />
             </motion.button>
           </div>
 
-          {/* Mobile Menu Toggle */}
+          {/* Mobile / Tablet Menu Toggle */}
           <motion.button
             whileTap={{ scale: 0.92 }}
-            className="rounded-full border border-white/30 p-2 text-white md:hidden cursor-pointer"
+            className="rounded-full border border-white/30 p-2 text-white xl:hidden cursor-pointer"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Toggle mobile menu"
           >
@@ -150,7 +166,7 @@ export default function Navbar({ user, profile, flashSale, saleTimeRemaining, on
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12, scale: 0.96 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="mx-4 rounded-3xl bg-[#123830]/95 backdrop-blur-xl border border-white/15 p-6 text-white shadow-2xl md:hidden"
+              className="mx-4 rounded-3xl bg-[#123830]/95 backdrop-blur-xl border border-white/15 p-6 text-white shadow-2xl xl:hidden"
             >
               <div className="grid gap-4 text-base font-medium">
                 <a href="#stay" onClick={() => setMenuOpen(false)} className="hover:text-[#f6bd50] transition">Stay</a>
@@ -168,7 +184,13 @@ export default function Navbar({ user, profile, flashSale, saleTimeRemaining, on
                     onClick={() => { setMenuOpen(false); onBookingOpen?.() }}
                     className="button-light shimmer-button inline-flex items-center justify-center gap-2 rounded-full bg-white text-[#173d35] px-5 py-3 text-sm font-bold shadow-lg hover:bg-[#f3f5ef] transition-all w-full mt-1 cursor-pointer"
                   >
-                    Plan your visit ↗
+                    Resort Bookings &amp; Function Booking ↗
+                  </button>
+                  <button
+                    onClick={() => { setMenuOpen(false); onWaterParkBookingOpen?.() }}
+                    className="shimmer-button inline-flex items-center justify-center gap-2 rounded-full border border-[#f6bd50]/60 bg-[#173d35] text-[#f7ebd0] px-5 py-3 text-sm font-bold shadow-lg hover:bg-[#1f5147] transition-all w-full cursor-pointer"
+                  >
+                    <Waves size={16} className="text-[#f6bd50]" /> Water Park Bookings ↗
                   </button>
                 </div>
               </div>

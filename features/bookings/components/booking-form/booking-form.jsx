@@ -8,7 +8,14 @@ import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { executeRecaptcha } from '@/lib/recaptcha-client'
 import { LuxuryOverlayLoader } from '@/shared/components/luxury-loader/luxury-loader'
 import { SERVICE_KEYS, formatTime12h, calculateHoursDuration } from '@/lib/helpers/formatting'
-import { SHORT_STAY_PRESETS, BookingFormDefaults } from './booking-form.model'
+import {
+  SHORT_STAY_PRESETS,
+  BookingModalModes,
+  WATER_PARK_SERVICE,
+  DEFAULT_RESORT_SERVICE,
+  getServicesForMode,
+  getBookingModalCopy,
+} from './booking-form.model'
 import styles from './booking-form.module.css'
 
 const EVENT_SLOTS = [
@@ -17,7 +24,11 @@ const EVENT_SLOTS = [
   ['08:00-15:00', 'Morning & Lunch Celebration (08:00 AM to 03:00 PM)'],
 ]
 
-export default function BookingPanel({ pricing, user, onClose, flashSale }) {
+export default function BookingPanel({ pricing, user, onClose, flashSale, mode = BookingModalModes.RESORT }) {
+  const isWaterParkMode = mode === BookingModalModes.WATER_PARK
+  const availableServices = getServicesForMode(Object.keys(SERVICE_KEYS), mode)
+  const modalCopy = getBookingModalCopy(mode)
+
   // ─── Form State ─────────────────────────────────────────────────────────
   const [form, setForm] = useState({
     name: user?.user_metadata?.full_name || '',
@@ -25,7 +36,7 @@ export default function BookingPanel({ pricing, user, onClose, flashSale }) {
     phone: user?.user_metadata?.phone || '',
     checkIn: '',
     checkOut: '',
-    service: 'Master Bedroom',
+    service: isWaterParkMode ? WATER_PARK_SERVICE : DEFAULT_RESORT_SERVICE,
     guests: '2',
     couponCode: '',
     aadhaarNumber: '',
@@ -100,6 +111,19 @@ export default function BookingPanel({ pricing, user, onClose, flashSale }) {
     ? (appliedAdvance.percentage ? Math.round(estimate * Math.min(100, appliedAdvance.percentage) / 100) : Math.min(estimate, Number(appliedAdvance.fixedAmount || 0)))
     : null
   const advancePending = advanceDeposit !== null ? Math.max(0, estimate - advanceDeposit) : 0
+
+  // ─── Keep Service Synchronized With Booking Mode ─────────────────────────
+  useEffect(() => {
+    setForm((prev) => {
+      if (isWaterParkMode) {
+        return prev.service === WATER_PARK_SERVICE ? prev : { ...prev, service: WATER_PARK_SERVICE }
+      }
+      if (prev.service === WATER_PARK_SERVICE) {
+        return { ...prev, service: DEFAULT_RESORT_SERVICE }
+      }
+      return prev
+    })
+  }, [isWaterParkMode])
 
   // ─── Load Coupons on Mount ──────────────────────────────────────────────
   useEffect(() => {
@@ -257,7 +281,7 @@ export default function BookingPanel({ pricing, user, onClose, flashSale }) {
         key: data.keyId,
         amount: data.amount,
         currency: data.currency,
-        name: 'Siddhi Farm Resort',
+        name: 'Siddhi Farms Resort and Water Park',
         description: `Booking ${booking.id} · ${booking.service}`,
         order_id: data.orderId,
         prefill: { name: booking.name, email: booking.email || '', contact: booking.phone },
@@ -302,8 +326,8 @@ export default function BookingPanel({ pricing, user, onClose, flashSale }) {
         {/* Modal Header */}
         <div className="flex items-start justify-between border-b border-[#eef2eb] bg-[#fbfaf6] p-6 pb-4 sm:px-9 sm:pt-8 shrink-0">
           <div>
-            <p className="eyebrow">{BookingFormDefaults.TITLE}</p>
-            <h2 className="mt-1 font-serif text-2xl sm:text-3xl text-[#173d35]">{BookingFormDefaults.SUBTITLE}</h2>
+            <p className="eyebrow">{modalCopy.title}</p>
+            <h2 className="mt-1 font-serif text-2xl sm:text-3xl text-[#173d35]">{modalCopy.subtitle}</h2>
           </div>
           <button onClick={onClose} className="rounded-full bg-[#edf1e8] p-2 hover:bg-[#dfe6dc] transition" aria-label="Close">
             <X size={18} />
@@ -357,12 +381,26 @@ export default function BookingPanel({ pricing, user, onClose, flashSale }) {
             <label className="sm:col-span-2">Email (for confirmation)<input required type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>
 
             {/* Service Selector */}
-            <label className="sm:col-span-2">
-              Stay, Day Tour or Event
-              <select value={form.service} onChange={e => setForm({ ...form, service: e.target.value })}>
-                {Object.keys(SERVICE_KEYS).map(item => <option key={item}>{item}</option>)}
-              </select>
-            </label>
+            {isWaterParkMode ? (
+              <div className="sm:col-span-2 rounded-2xl border border-[#cde0d8] bg-[#edf5f1] p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#173d35]">Water Park Day Pass</p>
+                    <p className="mt-0.5 text-sm font-semibold text-[#173d35]">{WATER_PARK_SERVICE} · 09:30 AM – 06:00 PM</p>
+                  </div>
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#173d35] border border-[#cde0d8]">
+                    ₹{rate.toLocaleString('en-IN')} / person
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <label className="sm:col-span-2">
+                Stay, Day Tour or Function
+                <select value={form.service} onChange={e => setForm({ ...form, service: e.target.value })}>
+                  {availableServices.map(item => <option key={item}>{item}</option>)}
+                </select>
+              </label>
+            )}
 
             {/* Room Stay Type Toggle */}
             {isRoom && (
@@ -454,14 +492,14 @@ export default function BookingPanel({ pricing, user, onClose, flashSale }) {
             {/* Price Summary */}
             {appliedAdvance ? (
               <div className="flex flex-col gap-1 rounded-xl bg-blue-50 border border-blue-200 p-4 text-sm sm:col-span-2 text-blue-950">
-                <div className="flex items-center justify-between text-xs text-blue-800"><span>Total stay value · {nights} night{nights > 1 ? 's' : ''}</span><strong className="text-sm text-slate-700">₹{subtotal.toLocaleString('en-IN')}</strong></div>
+                <div className="flex items-center justify-between text-xs text-blue-800"><span>{isDayTour ? `Total pass value · ${Math.max(1, Number(form.guests) || 1)} guest(s)` : isEvent ? 'Total event package · 1 day' : isRoom && stayType === 'short_stay' ? 'Total stay value · Day Use' : `Total stay value · ${nights} night${nights > 1 ? 's' : ''}`}</span><strong className="text-sm text-slate-700">₹{subtotal.toLocaleString('en-IN')}</strong></div>
                 <div className="flex items-center justify-between text-xs text-amber-800 mt-1"><span>Pending balance (due upon arrival):</span><strong>₹{advancePending.toLocaleString('en-IN')}</strong></div>
                 <div className="flex items-center justify-between text-sm font-bold text-blue-900 mt-2 pt-2 border-t border-blue-200"><span>Due Today (Advance Deposit):</span><strong className="text-lg text-blue-950">₹{advanceDeposit.toLocaleString('en-IN')}</strong></div>
               </div>
             ) : (
               <div className="flex items-center justify-between rounded-xl bg-[#edf1e8] p-4 text-sm sm:col-span-2">
                 <div>
-                  <span>Estimated total · {nights} night{nights > 1 ? 's' : ''}</span>
+                  <span>{isDayTour ? `Estimated total · ${Math.max(1, Number(form.guests) || 1)} guest(s)` : isEvent ? 'Estimated total · 1 day event' : isRoom && stayType === 'short_stay' ? 'Estimated total · Day Use' : `Estimated total · ${nights} night${nights > 1 ? 's' : ''}`}</span>
                   {appliedCoupon && discount > 0 && <span className="block text-xs text-green-600 mt-1 font-semibold">✓ Promo discount: −₹{discount.toLocaleString('en-IN')}</span>}
                   {!appliedCoupon && flashSaleDiscount > 0 && <span className="block text-xs text-amber-800 font-bold mt-1">{flashSale?.badgeText || '⚡ Flash Sale'}: −₹{flashSaleDiscount.toLocaleString('en-IN')} ({flashSale?.discountType === 'percentage' ? `${flashSale?.discountValue}% OFF` : `₹${flashSale?.discountValue} OFF`})</span>}
                 </div>

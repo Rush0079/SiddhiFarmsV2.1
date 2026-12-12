@@ -2,11 +2,11 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { ArrowUpRight, Sparkles } from 'lucide-react'
+import { ArrowUpRight, Sparkles, Waves } from 'lucide-react'
 import { HeroSectionDefaults } from './hero-section.model'
 import styles from './hero-section.module.css'
 
-export default function HeroSection({ heroImage, onBookingOpen }) {
+export default function HeroSection({ heroImage, onBookingOpen, onWaterParkBookingOpen }) {
   return (
     <section
       id="top"
@@ -60,20 +60,28 @@ export default function HeroSection({ heroImage, onBookingOpen }) {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.45 }}
-            className="mt-8 flex flex-wrap items-center gap-4"
+            className="mt-8 flex flex-wrap items-center gap-3.5"
           >
             <motion.button
               whileHover={{ scale: 1.04, y: -2 }}
               whileTap={{ scale: 0.96 }}
-              className="button-light shimmer-button inline-flex items-center gap-2.5 rounded-full bg-white text-[#173d35] px-7 py-3.5 text-sm font-bold shadow-2xl hover:bg-[#f5f8f3] transition-all cursor-pointer"
+              className="button-light shimmer-button inline-flex items-center gap-2.5 rounded-full bg-white text-[#173d35] px-6 py-3.5 text-sm font-bold shadow-2xl hover:bg-[#f5f8f3] transition-all cursor-pointer"
               onClick={onBookingOpen}
             >
               {HeroSectionDefaults.PRIMARY_CTA} <ArrowUpRight size={18} />
             </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.04, y: -2 }}
+              whileTap={{ scale: 0.96 }}
+              className="shimmer-button inline-flex items-center gap-2.5 rounded-full border border-[#f6bd50]/60 bg-[#173d35]/90 backdrop-blur-xs text-[#f7ebd0] px-6 py-3.5 text-sm font-bold shadow-2xl hover:bg-[#1f5147] hover:border-[#f6bd50] transition-all cursor-pointer"
+              onClick={onWaterParkBookingOpen}
+            >
+              <Waves size={17} className="text-[#f6bd50]" /> {HeroSectionDefaults.WATER_PARK_CTA} <ArrowUpRight size={17} />
+            </motion.button>
             <motion.a
               whileHover={{ scale: 1.04, y: -2 }}
               whileTap={{ scale: 0.96 }}
-              className="button-ghost shimmer-button inline-flex items-center gap-2.5 rounded-full border border-white/40 bg-white/10 backdrop-blur-xs text-white px-7 py-3.5 text-sm font-bold hover:bg-white/20 transition-all cursor-pointer"
+              className="button-ghost shimmer-button inline-flex items-center gap-2.5 rounded-full border border-white/40 bg-white/10 backdrop-blur-xs text-white px-6 py-3.5 text-sm font-bold hover:bg-white/20 transition-all cursor-pointer"
               href="#story"
             >
               {HeroSectionDefaults.SECONDARY_CTA} <ArrowUpRight size={18} />

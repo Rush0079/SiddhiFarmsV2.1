@@ -18,7 +18,7 @@ import {
   getHolidayCampaignVariant
 } from '../models/holiday-campaigns.model'
 
-const RESORT_NAME = 'Siddhi Farm Resort'
+const RESORT_NAME = 'Siddhi Farms Resort and Water Park'
 const RESORT_WEBSITE =
   process.env.NEXT_PUBLIC_SITE_URL ||
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -335,7 +335,7 @@ export function buildHolidayEmailHTML({ guestName, campaign, stage, discount, co
               <!-- Highlights of Siddhi Farm Resort -->
               <div style="margin-top:32px;padding:20px;background:#f7f9f6;border:1px solid #e3ece1;border-radius:14px;">
                 <div style="font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#173d35;margin-bottom:12px;text-align:center;">
-                  🌿 What Awaits You at Siddhi Farm Resort
+                  🌿 What Awaits You at Siddhi Farms Resort and Water Park
                 </div>
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;color:#455950;line-height:1.55;">
                   <tr>

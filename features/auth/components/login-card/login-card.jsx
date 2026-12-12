@@ -221,7 +221,7 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
             <ArrowLeft size={16} /> Back to website
           </a>
           <div>
-            <p className="eyebrow text-[#d5b36a]">Siddhi Farm Resort</p>
+            <p className="eyebrow text-[#d5b36a]">Siddhi Farms Resort and Water Park</p>
             <h1 className="mt-4 font-serif text-5xl sm:text-6xl leading-none">
               Welcome
               <br />
@@ -245,7 +245,7 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
                 <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-[#e3eee1] text-[#315d4c]">
                   <LockKeyhole size={20} />
                 </div>
-                <p className="eyebrow">Siddhi Farm Resort</p>
+                <p className="eyebrow">Siddhi Farms Resort and Water Park</p>
                 <h2 className="mt-2 font-serif text-3xl sm:text-4xl text-[#173d35]">Sign in</h2>
                 <p className="mt-3 text-sm leading-6 text-slate-500">
                   Please enter your account details to access your account.

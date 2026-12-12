@@ -9,7 +9,8 @@ export const HeroSectionDefaults = {
   HEADLINE_EM: 'green.',
   HEADLINE_PART2: 'Stay for the feeling.',
   SUPPORTING_COPY: 'A quiet corner of the countryside where good food, open skies and unhurried time come together.',
-  PRIMARY_CTA: 'Plan your visit',
+  PRIMARY_CTA: 'Resort Bookings & Function Booking',
+  WATER_PARK_CTA: 'Water Park Bookings',
   SECONDARY_CTA: 'Discover Siddhi',
   LOCATION_TAG: 'Maharashtra, India'
 };

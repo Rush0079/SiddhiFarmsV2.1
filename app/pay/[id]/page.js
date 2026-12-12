@@ -53,7 +53,7 @@ export default function BalancePaymentPage({ params }) {
         key: data.keyId,
         amount: data.amount,
         currency: data.currency,
-        name: 'Siddhi Farm Resort',
+        name: 'Siddhi Farms Resort and Water Park',
         description: `Balance Settlement · Booking ${booking.id}`,
         order_id: data.orderId,
         prefill: { name: booking.name, email: booking.email || '', contact: booking.phone },
@@ -125,7 +125,7 @@ export default function BalancePaymentPage({ params }) {
         <div className="container max-w-2xl px-4">
           <div className="mb-6 flex items-center justify-between">
             <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-[#315d4c] hover:underline">
-              <ArrowLeft size={16} /> Siddhi Farm Resort
+              <ArrowLeft size={16} /> Siddhi Farms Resort and Water Park
             </Link>
             <span className="flex items-center gap-1.5 rounded-full bg-[#e3eee1] px-3 py-1 text-xs font-semibold text-[#315d4c]">
               <ShieldCheck size={14} /> Secure Payment
@@ -180,7 +180,7 @@ export default function BalancePaymentPage({ params }) {
 
                   <div className="mt-4">
                     <Link href="/" className="text-xs font-medium text-[#315d4c] hover:underline">
-                      ← Return to Siddhi Farm Resort
+                      ← Return to Siddhi Farms Resort and Water Park
                     </Link>
                   </div>
                 </div>

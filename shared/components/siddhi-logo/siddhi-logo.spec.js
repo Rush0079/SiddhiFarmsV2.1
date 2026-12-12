@@ -23,6 +23,8 @@ describe('SiddhiLogo Model Suite', () => {
 
   test('SiddhiLogoBrand has expected name and tagline', () => {
     assert.strictEqual(SiddhiLogoBrand.NAME, 'SIDDHI FARMS')
+    assert.ok(SiddhiLogoBrand.TAGLINE.includes('WATER PARK'))
     assert.ok(SiddhiLogoBrand.TAGLINE.includes('PUNE'))
+    assert.strictEqual(SiddhiLogoBrand.FULL_NAME, 'Siddhi Farms Resort and Water Park')
   })
 })

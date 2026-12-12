@@ -14,6 +14,7 @@ import {
   summarizeBookingEmailStatus,
   toIstExcelDate,
   formatIstIsoDate,
+  getBookingCategory,
 } from '../models/booking.model.js'
 
 describe('Booking Model & Validation Suite', () => {
@@ -99,5 +100,16 @@ describe('Booking Model & Validation Suite', () => {
     assert.strictEqual(formatIstIsoDate('2026-12-12T20:00:00.000Z'), '2026-12-13')
     assert.strictEqual(formatIstIsoDate('2026-12-12T09:48:00.000Z'), '2026-12-12')
     assert.strictEqual(formatIstIsoDate('invalid'), '')
+  })
+
+  test('getBookingCategory classifies Water Park vs Resort bookings accurately', () => {
+    assert.strictEqual(getBookingCategory({ service: 'Mini Water Park' }), 'Water Park')
+    assert.strictEqual(getBookingCategory({ service: 'One Day Tour + Mini Water Park' }), 'Water Park')
+    assert.strictEqual(getBookingCategory({ service: 'Custom', stay_type: 'water_park' }), 'Water Park')
+    assert.strictEqual(getBookingCategory({ service: 'Master Bedroom' }), 'Resort')
+    assert.strictEqual(getBookingCategory({ service: '2 BHK Villa' }), 'Resort')
+    assert.strictEqual(getBookingCategory({ service: 'One Day Tour' }), 'Resort')
+    assert.strictEqual(getBookingCategory({ service: 'Wedding Ceremony' }), 'Resort')
+    assert.strictEqual(getBookingCategory(null), 'Resort')
   })
 })

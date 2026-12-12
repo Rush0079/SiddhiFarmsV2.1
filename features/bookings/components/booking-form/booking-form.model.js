@@ -17,7 +17,50 @@ export const SHORT_STAY_PRESETS = [
   { hours: 12, label: '12 Hours', desc: 'Full Day Outing' },
 ]
 
+export const BookingModalModes = {
+  RESORT: 'resort',
+  WATER_PARK: 'water_park',
+}
+
+export const WATER_PARK_SERVICE = 'Mini Water Park'
+export const DEFAULT_RESORT_SERVICE = 'Master Bedroom'
+
 export const BookingFormDefaults = {
-  TITLE: 'Reserve Your Experience',
-  SUBTITLE: 'Select dates, guests, and preferences to book your luxury stay.',
+  TITLE: 'Resort Bookings & Function Booking',
+  SUBTITLE: 'Select dates, guests, and preferences to reserve your stay or event.',
+  WATER_PARK_TITLE: 'Water Park Bookings',
+  WATER_PARK_SUBTITLE: 'Book day passes for water slides, splash pools & family water park fun.',
+}
+
+/**
+ * Returns the selectable services for a given booking modal mode.
+ * Excludes Mini Water Park from Resort Bookings & Function Booking.
+ *
+ * @param {string[]} allServices
+ * @param {'resort'|'water_park'} [mode='resort']
+ * @returns {string[]}
+ */
+export function getServicesForMode(allServices = [], mode = BookingModalModes.RESORT) {
+  if (mode === BookingModalModes.WATER_PARK) {
+    return [WATER_PARK_SERVICE]
+  }
+  return allServices.filter((service) => service !== WATER_PARK_SERVICE)
+}
+
+/**
+ * Returns modal header title and subtitle for the active booking mode.
+ * @param {'resort'|'water_park'} [mode='resort']
+ * @returns {{ title: string, subtitle: string }}
+ */
+export function getBookingModalCopy(mode = BookingModalModes.RESORT) {
+  if (mode === BookingModalModes.WATER_PARK) {
+    return {
+      title: BookingFormDefaults.WATER_PARK_TITLE,
+      subtitle: BookingFormDefaults.WATER_PARK_SUBTITLE,
+    }
+  }
+  return {
+    title: BookingFormDefaults.TITLE,
+    subtitle: BookingFormDefaults.SUBTITLE,
+  }
 }
