@@ -84,7 +84,7 @@ export default function InvoicePage() {
   const terms = Array.isArray(rawTerms) ? rawTerms : []
 
   const isEvent = ['Engagement Ceremony', 'Birthday Party', 'Get Together', 'Wedding Ceremony'].includes(booking.service)
-  const isDayTour = ['One Day Tour', 'Mini Water Park', 'One Day Tour + Mini Water Park', 'One Day Tour + Mini Adventure Park'].includes(booking.service)
+  const isDayTour = ['One Day Tour', 'Water Park', 'Mini Water Park', 'One Day Tour + Mini Water Park', 'One Day Tour + Mini Adventure Park'].includes(booking.service)
   const isShortStay = booking.stay_type === 'short_stay' || (booking.notes || '').includes('Short Stay') || (booking.check_in === booking.check_out && !isEvent && !isDayTour)
 
   const handlePrint = () => {

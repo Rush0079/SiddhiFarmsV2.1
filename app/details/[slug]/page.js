@@ -138,11 +138,11 @@ const DETAILS = {
     ],
     highlights: ['Includes lunch', 'No overnight required', 'Groups welcome — corporate, school picnic, family'],
   },
-  'mini-water-park': {
-    title: 'Mini Water Park',
+  'water-park': {
+    title: 'Water Park',
     subtitle: 'Splash-worthy fun for the whole family.',
     kind: 'experience',
-    service: 'Mini Water Park',
+    service: 'Water Park',
     priceKey: 'miniWaterPark',
     priceUnit: 'per person',
     hero: '/siddhi/page-14.jpg',
@@ -150,7 +150,7 @@ const DETAILS = {
     capacity: 'All ages',
     beds: 'Day access',
     description:
-      'Add on our mini water park to your farm day — a bright, family-friendly splash zone with clean pools, safe slides and plenty of shaded seating for parents. It\u2019s the easiest way to keep kids happy while grown-ups relax.',
+      'Add our water park to your farm day — a bright, family-friendly splash zone with clean pools, safe slides and plenty of shaded seating for parents. It\u2019s the easiest way to keep kids happy while grown-ups relax.',
     amenities: [
       ['Family swimming pool', Waves],
       ['Kids splash zone', Users],
@@ -746,7 +746,8 @@ function BookingModal({ slug, config, pricing, user, onClose }) {
 }
 
 export default function DetailPage({ params }) {
-  const { slug } = use(params)
+  const { slug: rawSlug } = use(params)
+  const slug = rawSlug === 'mini-water-park' ? 'water-park' : rawSlug
   const config = DETAILS[slug]
   const [pricing, setPricing] = useState({})
   const [images, setImages] = useState({})

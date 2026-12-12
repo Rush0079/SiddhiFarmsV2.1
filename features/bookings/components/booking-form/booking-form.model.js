@@ -22,11 +22,12 @@ export const BookingModalModes = {
   WATER_PARK: 'water_park',
 }
 
-export const WATER_PARK_SERVICE = 'Mini Water Park'
+export const WATER_PARK_SERVICE = 'Water Park'
+export const LEGACY_WATER_PARK_SERVICES = ['Mini Water Park', 'One Day Tour + Mini Water Park']
 export const DEFAULT_RESORT_SERVICE = 'Master Bedroom'
 
 export const BookingFormDefaults = {
-  TITLE: 'Resort Bookings & Function Booking',
+  TITLE: 'Resort & Event Bookings',
   SUBTITLE: 'Select dates, guests, and preferences to reserve your stay or event.',
   WATER_PARK_TITLE: 'Water Park Bookings',
   WATER_PARK_SUBTITLE: 'Book day passes for water slides, splash pools & family water park fun.',
@@ -34,7 +35,7 @@ export const BookingFormDefaults = {
 
 /**
  * Returns the selectable services for a given booking modal mode.
- * Excludes Mini Water Park from Resort Bookings & Function Booking.
+ * Excludes Water Park from Resort & Event Bookings.
  *
  * @param {string[]} allServices
  * @param {'resort'|'water_park'} [mode='resort']
@@ -44,7 +45,9 @@ export function getServicesForMode(allServices = [], mode = BookingModalModes.RE
   if (mode === BookingModalModes.WATER_PARK) {
     return [WATER_PARK_SERVICE]
   }
-  return allServices.filter((service) => service !== WATER_PARK_SERVICE)
+  return allServices.filter(
+    (service) => service !== WATER_PARK_SERVICE && !LEGACY_WATER_PARK_SERVICES.includes(service)
+  )
 }
 
 /**

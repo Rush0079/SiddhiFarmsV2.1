@@ -11,7 +11,7 @@ export const FlashSaleServiceOptions = [
   ['2 BHK Villa', '2 BHK Villa'],
   ['4 BHK Villa', '4 BHK Villa'],
   ['One Day Tour', 'One Day Tour'],
-  ['Mini Water Park', 'Mini Water Park'],
+  ['Water Park', 'Water Park'],
   ['Wedding Ceremony', 'Wedding / Events'],
 ]
 

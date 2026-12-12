@@ -103,6 +103,7 @@ describe('Booking Model & Validation Suite', () => {
   })
 
   test('getBookingCategory classifies Water Park vs Resort bookings accurately', () => {
+    assert.strictEqual(getBookingCategory({ service: 'Water Park' }), 'Water Park')
     assert.strictEqual(getBookingCategory({ service: 'Mini Water Park' }), 'Water Park')
     assert.strictEqual(getBookingCategory({ service: 'One Day Tour + Mini Water Park' }), 'Water Park')
     assert.strictEqual(getBookingCategory({ service: 'Custom', stay_type: 'water_park' }), 'Water Park')

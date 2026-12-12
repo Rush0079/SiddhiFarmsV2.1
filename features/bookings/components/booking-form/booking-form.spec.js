@@ -35,24 +35,25 @@ describe('BookingForm Component Suite', () => {
     assert.ok(BookingFormDefaults.SUBTITLE.length > 0)
   })
 
-  test('getServicesForMode excludes Mini Water Park from resort mode and isolates it in water_park mode', () => {
+  test('getServicesForMode excludes Water Park from resort mode and isolates it in water_park mode', () => {
     const all = [
       'Master Bedroom',
       '2 BHK Villa',
       '4 BHK Villa',
       'One Day Tour',
-      'Mini Water Park',
+      'Water Park',
       'Wedding Ceremony',
     ]
     const resortServices = getServicesForMode(all, BookingModalModes.RESORT)
     assert.strictEqual(resortServices.includes(WATER_PARK_SERVICE), false)
+    assert.strictEqual(resortServices.includes('Mini Water Park'), false)
     assert.ok(resortServices.includes('Master Bedroom'))
     assert.ok(resortServices.includes('Wedding Ceremony'))
 
     const waterParkServices = getServicesForMode(all, BookingModalModes.WATER_PARK)
     assert.deepStrictEqual(waterParkServices, [WATER_PARK_SERVICE])
 
-    assert.strictEqual(getBookingModalCopy(BookingModalModes.RESORT).title, 'Resort Bookings & Function Booking')
+    assert.strictEqual(getBookingModalCopy(BookingModalModes.RESORT).title, 'Resort & Event Bookings')
     assert.strictEqual(getBookingModalCopy(BookingModalModes.WATER_PARK).title, 'Water Park Bookings')
   })
 })

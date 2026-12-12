@@ -167,6 +167,7 @@ export function formatIstIsoDate(value = new Date()) {
 }
 
 const WATER_PARK_SERVICES = new Set([
+  'Water Park',
   'Mini Water Park',
   'One Day Tour + Mini Water Park',
 ])

@@ -25,6 +25,7 @@ export default function ShortStaysPanel({
       (b.check_in === b.check_out &&
         ![
           'One Day Tour',
+          'Water Park',
           'Mini Water Park',
           'Wedding Ceremony',
           'Engagement Ceremony',

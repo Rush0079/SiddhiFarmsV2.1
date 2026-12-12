@@ -297,7 +297,7 @@ export function buildHolidayEmailHTML({ guestName, campaign, stage, discount, co
                     </div>
                     <div style="font-size:13px;color:#5a6e64;margin-bottom:16px;">
                       ${isSoldOut 
-                        ? 'Applied instantly to all One Day Tour passes, Mini Water Park tickets, and lunch packages.'
+                        ? 'Applied instantly to all One Day Tour passes, Water Park tickets, and lunch packages.'
                         : 'Applied instantly to luxury private pool villas, master bedrooms, and day celebration passes.'}
                     </div>
                     <div style="background:#ffffff;border:2px dashed #c59b27;border-radius:10px;padding:10px 22px;display:inline-block;box-shadow:0 2px 6px rgba(0,0,0,0.04);">

@@ -60,13 +60,13 @@ export async function POST(req) {
     console.log(`[API:CHAT:QUERY] Incoming prompt from ${ip}: "${message.slice(0, 60)}${message.length > 60 ? '...' : ''}"`)
 
     // Fetch live resort rates from database
-    let pricingInfo = 'Master Bedroom: ₹4,500/night, 2 BHK Villa: ₹9,000/night, 4 BHK Villa: ₹15,000/night, One Day Tour: ₹700/person, Mini Water Park: ₹950/person, Birthday Party: ₹12,000, Engagement Ceremony: ₹18,000, Wedding Ceremony: ₹35,000, Get Together: ₹10,000.'
+    let pricingInfo = 'Master Bedroom: ₹4,500/night, 2 BHK Villa: ₹9,000/night, 4 BHK Villa: ₹15,000/night, One Day Tour: ₹700/person, Water Park: ₹950/person, Birthday Party: ₹12,000, Engagement Ceremony: ₹18,000, Wedding Ceremony: ₹35,000, Get Together: ₹10,000.'
     try {
       const admin = supabaseAdmin()
       const { data: pData } = await admin.from('pricing').select('values').eq('id', 'current').single()
       if (pData?.values) {
         const v = pData.values
-        pricingInfo = `Master Bedroom: ₹${v.masterBedroom || 4500}/night, 2 BHK Villa: ₹${v.villa2BHK || 9000}/night, 4 BHK Villa: ₹${v.villa4BHK || 15000}/night, One Day Tour: ₹${v.oneDayTour || 700}/person, Mini Water Park: ₹${v.miniWaterPark || 950}/person, Birthday Party: ₹${v.birthdayEvent || 12000}, Engagement Ceremony: ₹${v.engagementEvent || 18000}, Wedding Ceremony: ₹${v.weddingEvent || 35000}, Get Together: ₹${v.getTogetherEvent || 10000}.`
+        pricingInfo = `Master Bedroom: ₹${v.masterBedroom || 4500}/night, 2 BHK Villa: ₹${v.villa2BHK || 9000}/night, 4 BHK Villa: ₹${v.villa4BHK || 15000}/night, One Day Tour: ₹${v.oneDayTour || 700}/person, Water Park: ₹${v.miniWaterPark || 950}/person, Birthday Party: ₹${v.birthdayEvent || 12000}, Engagement Ceremony: ₹${v.engagementEvent || 18000}, Wedding Ceremony: ₹${v.weddingEvent || 35000}, Get Together: ₹${v.getTogetherEvent || 10000}.`
       }
     } catch (err) {
       console.warn('[API:CHAT:PRICING_FALLBACK] Failed fetching live pricing for system prompt:', err.message)
@@ -92,7 +92,7 @@ KEY RESORT INFORMATION:
 - Short Stay / Day-Use (4-5 Hours): Guests CAN book Master Bedrooms or Villas for 4-5 hours during the daytime (e.g. 10 AM - 3 PM or 12 PM - 5 PM) at a 50% discount on the nightly rate!
 - Single-Day Events: Engagement ceremonies, Birthday parties, Get-togethers, and Weddings are 1-day packages with lawn/hall access and custom celebration timings (e.g. 9 AM - 10 PM).
 - Check-in / Check-out Timings: Standard overnight check-in is 11:00 AM and check-out is 10:00 AM next day.
-- Amenities: Swimming Pool, Mini Water Park with slides, Open Green Lawns, Private Villas, AC Master Bedrooms, Delicious Dining & Catering, Free Parking, 24/7 Security.
+- Amenities: Swimming Pool, Water Park with slides, Open Green Lawns, Private Villas, AC Master Bedrooms, Delicious Dining & Catering, Free Parking, 24/7 Security.
 - Advance Payment Option: Guests can use code ADVANCE50 to book with a 50% advance token and pay the remaining balance on arrival or online via the balance payment link.
 - Official PDF Invoicing: Every confirmed booking gets an instant printable PDF Tax Invoice and automated WhatsApp confirmation with Google Maps navigation.
 - House Rules: Valid Govt ID (Aadhaar) is required for all guests at check-in. Swimming pool requires proper swimwear. Smoking is prohibited in rooms.
@@ -152,7 +152,7 @@ TONE & GUIDELINES:
   } catch (error) {
     console.error('[API:CHAT:FATAL_ERROR]', error?.message || error)
     return NextResponse.json({
-      reply: `Thank you for reaching out to ${RESORT_NAME}! For immediate assistance, feel free to call or WhatsApp our resort manager at +91 ${DEFAULT_PHONE}, or click the "Resort Bookings & Function Booking" or "Water Park Bookings" button on the website to reserve. 🌿`,
+      reply: `Thank you for reaching out to ${RESORT_NAME}! For immediate assistance, feel free to call or WhatsApp our resort manager at +91 ${DEFAULT_PHONE}, or click the "Resort & Event Bookings" or "Water Park Bookings" button on the website to reserve. 🌿`,
     })
   }
 }
@@ -170,7 +170,7 @@ function generateSmartFallbackReply(query, pricing) {
 • *2 BHK Villa:* ₹9,000/night (Private Villa with Pool Access)
 • *4 BHK Villa:* ₹15,000/night (Spacious Grand Villa for large families)
 • *One Day Tour:* ₹700/person (with meals & lawn play)
-• *Mini Water Park:* ₹950/person (Full Day Water Slides & Pool)
+• *Water Park:* ₹950/person (Full Day Water Slides & Pool)
 • *Events & Ceremonies:* 
   - Birthday Party: ₹12,000
   - Engagement Ceremony: ₹18,000
@@ -220,7 +220,7 @@ All events include open lawns, shaded banquet areas, music system support, and c
 
   return `🌿 Welcome to *${RESORT_NAME}*!
 
-We offer peaceful farm stays (Master Bedrooms & Private Villas), 4–5 hours Day-Use short stays, Mini Water Park fun, and celebration venues for weddings, engagements, and birthdays.
+We offer peaceful farm stays (Master Bedrooms & Private Villas), 4–5 hours Day-Use short stays, Water Park fun, and celebration venues for weddings, engagements, and birthdays.
 
 How can I help you today? You can ask about:
 1. Room & Villa rates

@@ -60,7 +60,7 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
 
   // ─── Derived Service Category Checks ────────────────────────────────────
   const isEvent = ['Engagement Ceremony', 'Birthday Party', 'Get Together', 'Wedding Ceremony'].includes(form.service)
-  const isDayTour = ['One Day Tour', 'Mini Water Park'].includes(form.service)
+  const isDayTour = ['One Day Tour', WATER_PARK_SERVICE, 'Mini Water Park'].includes(form.service)
   const isRoom = ['Master Bedroom', '2 BHK Villa', '4 BHK Villa'].includes(form.service)
   const isSingleDay = isEvent || isDayTour || (isRoom && stayType === 'short_stay')
 
@@ -95,7 +95,10 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
 
   const isFlashApplicable = isSaleActiveForBooking && (
     flashSale.applicableServices === 'all' ||
-    (Array.isArray(flashSale.applicableServices) && flashSale.applicableServices.includes(form.service))
+    (Array.isArray(flashSale.applicableServices) && (
+      flashSale.applicableServices.includes(form.service) ||
+      (form.service === WATER_PARK_SERVICE && flashSale.applicableServices.includes('Mini Water Park'))
+    ))
   )
   const flashSaleDiscount = isFlashApplicable && !appliedCoupon
     ? (flashSale.discountType === 'fixed'

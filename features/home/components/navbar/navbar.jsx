@@ -135,7 +135,7 @@ export default function Navbar({
               className="button-light shimmer-button inline-flex items-center gap-1.5 rounded-full bg-white text-[#173d35] px-4 py-2 text-xs font-bold shadow-lg hover:bg-[#f3f5ef] hover:shadow-xl transition-all cursor-pointer whitespace-nowrap"
               onClick={onBookingOpen}
             >
-              Resort Bookings &amp; Function Booking <ArrowUpRight size={15} />
+              Resort &amp; Event Bookings <ArrowUpRight size={15} />
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.04, y: -1 }}
@@ -184,7 +184,7 @@ export default function Navbar({
                     onClick={() => { setMenuOpen(false); onBookingOpen?.() }}
                     className="button-light shimmer-button inline-flex items-center justify-center gap-2 rounded-full bg-white text-[#173d35] px-5 py-3 text-sm font-bold shadow-lg hover:bg-[#f3f5ef] transition-all w-full mt-1 cursor-pointer"
                   >
-                    Resort Bookings &amp; Function Booking ↗
+                    Resort &amp; Event Bookings ↗
                   </button>
                   <button
                     onClick={() => { setMenuOpen(false); onWaterParkBookingOpen?.() }}

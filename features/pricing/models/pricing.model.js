@@ -26,7 +26,7 @@ export const ServiceLabels = {
   villa2BHKShortStay: '2 BHK villa (Short Stay / Day-Use)',
   villa4BHKShortStay: '4 BHK villa (Short Stay / Day-Use)',
   oneDayTour: 'One day tour',
-  miniWaterPark: 'One day tour + mini water park',
+  miniWaterPark: 'Water Park',
   weddingEvent: 'Wedding event',
   engagementEvent: 'Engagement event',
   birthdayEvent: 'Birthday event',

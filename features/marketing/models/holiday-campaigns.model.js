@@ -225,6 +225,8 @@ export const STAY_SERVICES = Object.freeze([
  */
 export const DAY_TOUR_SERVICES = Object.freeze([
   'One Day Tour',
+  'Water Park',
+  'One Day Tour + Water Park',
   'Mini Water Park',
   'One Day Tour + Mini Water Park',
   'One Day Tour + Mini Adventure Park'
