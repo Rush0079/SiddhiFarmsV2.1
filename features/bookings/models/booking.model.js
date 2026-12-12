@@ -114,10 +114,22 @@ export function summarizeBookingEmailStatus(email, actionLabel = 'Booking update
   const whatsappNote = formatWhatsAppFeedbackNote(email.whatsapp)
   const ownerCount = Number(email.owners || 0)
   if (email.sent && ownerCount > 0) {
+    const excludedNote =
+      Number(email.skippedOwnerMatches || 0) > 0
+        ? ` (${email.skippedOwnerMatches} matching customer mailbox skipped from Excel report for privacy.)`
+        : ''
     return {
       deliveredToOwners: true,
       level: 'success',
-      message: `${actionLabel}. Owner Excel report sent to ${ownerCount} configured owner email address(es).${whatsappNote}`,
+      message: `${actionLabel}. Owner Excel report sent to ${ownerCount} configured owner email address(es).${excludedNote}${whatsappNote}`,
+    }
+  }
+
+  if (email.sent && ownerCount === 0 && Number(email.skippedOwnerMatches || 0) > 0) {
+    return {
+      deliveredToOwners: false,
+      level: 'info',
+      message: `${actionLabel}. Customer invoice sent without Excel. Owner Excel report was withheld because customer email matches configured OWNER_EMAILS.${whatsappNote}`,
     }
   }
 

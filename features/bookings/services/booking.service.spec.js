@@ -100,6 +100,19 @@ describe('Booking Model & Validation Suite', () => {
     )
     assert.strictEqual(withWhatsAppError.level, 'success')
     assert.ok(withWhatsAppError.message.includes('Invalid OAuth access token'))
+
+    const withheldAllOwners = summarizeBookingEmailStatus(
+      {
+        sent: true,
+        customer: true,
+        owners: 0,
+        skippedOwnerMatches: 1,
+      },
+      'Payment confirmed'
+    )
+    assert.strictEqual(withheldAllOwners.deliveredToOwners, false)
+    assert.strictEqual(withheldAllOwners.level, 'info')
+    assert.ok(withheldAllOwners.message.includes('without Excel'))
   })
 
   test('toIstExcelDate converts UTC timestamps into Asia/Kolkata wall-clock Excel dates', () => {
