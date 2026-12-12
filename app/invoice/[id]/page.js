@@ -274,6 +274,16 @@ export default function InvoicePage() {
             <div className="mt-10 rounded-2xl border border-dashed border-[#dfe7dc] bg-[#fbfdf9] p-5 text-center text-xs text-slate-500">
               <p className="font-medium text-slate-700">Thank you for booking with Siddhi Farms Resort and Water Park!</p>
               <p className="mt-1">For any modifications or inquiries, please contact our helpline at <strong>+91 7083682768</strong> or show this invoice at the front desk upon arrival.</p>
+              <p className="mt-2">
+                <a
+                  href="https://maps.app.goo.gl/iBiKXi45sJ99vrV69"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#315d4c] hover:underline"
+                >
+                  <MapPin size={13} /> Open Resort Location in Google Maps
+                </a>
+              </p>
             </div>
           </div>
         </div>

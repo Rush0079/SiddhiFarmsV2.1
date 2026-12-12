@@ -47,6 +47,7 @@ import {
   handlePatchBooking,
   handleDeleteBooking,
   handleResendBookingReport,
+  handleSendBookingWhatsApp,
 } from '@/lib/api/handlers/bookings'
 import {
   handleGetCoupons,
@@ -221,6 +222,11 @@ export async function POST(request, { params }) {
     // 4b. POST /api/bookings/:id/resend-report
     if (path[0] === 'bookings' && path[1] && path[2] === 'resend-report') {
       return handleResendBookingReport(admin, path[1], body, request)
+    }
+
+    // 4c. POST /api/bookings/:id/send-whatsapp
+    if (path[0] === 'bookings' && path[1] && path[2] === 'send-whatsapp') {
+      return handleSendBookingWhatsApp(admin, path[1], request)
     }
 
     // 5. POST /api/bookings

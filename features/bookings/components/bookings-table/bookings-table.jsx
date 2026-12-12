@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Clock3, Share2, FileText, FileSpreadsheet, Loader2, Trash2, Search } from 'lucide-react'
+import { Clock3, Share2, MessageCircle, FileText, FileSpreadsheet, Loader2, Trash2, Search } from 'lucide-react'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { formatTime12h } from '@/lib/helpers/formatting'
 import { filterBookings } from './bookings-table.model'
@@ -20,6 +20,8 @@ export default function BookingsTable({
   onUpdateStatus,
   onResendReport,
   resendingReportId = null,
+  onSendWhatsApp,
+  sendingWhatsAppId = null,
   onDelete,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
@@ -215,6 +217,23 @@ export default function BookingsTable({
                     >
                       <FileText size={14} />
                     </a>
+
+                    {item.paid && onSendWhatsApp && (
+                      <button
+                        type="button"
+                        onClick={() => onSendWhatsApp(item)}
+                        disabled={sendingWhatsAppId === item.id}
+                        title="Auto-send Booking Invoice, Terms & Location via WhatsApp API"
+                        aria-label="Auto-send Booking Invoice, Terms and Location via WhatsApp API"
+                        className="flex items-center justify-center rounded-lg border border-[#25D366]/40 bg-[#e9fbf0] p-2 text-[#168f46] hover:bg-[#25D366] hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        {sendingWhatsAppId === item.id ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <MessageCircle size={14} />
+                        )}
+                      </button>
+                    )}
 
                     {item.paid && onResendReport && (
                       <button

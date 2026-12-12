@@ -76,6 +76,30 @@ describe('Booking Model & Validation Suite', () => {
     assert.strictEqual(smtpFail.deliveredToOwners, false)
     assert.strictEqual(smtpFail.level, 'warning')
     assert.ok(smtpFail.message.includes('SMTP email delivery failed'))
+
+    const withWhatsAppSent = summarizeBookingEmailStatus(
+      {
+        sent: true,
+        customer: true,
+        owners: 1,
+        whatsapp: { sent: true, provider: 'meta-cloud-api', mode: 'template' },
+      },
+      'Payment confirmed'
+    )
+    assert.strictEqual(withWhatsAppSent.level, 'success')
+    assert.ok(withWhatsAppSent.message.includes('Customer WhatsApp confirmation sent via meta-cloud-api (template)'))
+
+    const withWhatsAppError = summarizeBookingEmailStatus(
+      {
+        sent: true,
+        customer: true,
+        owners: 1,
+        whatsapp: { sent: false, reason: 'meta-api-error', errorMessage: 'Invalid OAuth access token' },
+      },
+      'Payment confirmed'
+    )
+    assert.strictEqual(withWhatsAppError.level, 'success')
+    assert.ok(withWhatsAppError.message.includes('Invalid OAuth access token'))
   })
 
   test('toIstExcelDate converts UTC timestamps into Asia/Kolkata wall-clock Excel dates', () => {

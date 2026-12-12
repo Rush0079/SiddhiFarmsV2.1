@@ -74,6 +74,27 @@ export class BookingService {
   }
 
   /**
+   * Dispatch confirmed WhatsApp Business API confirmation + invoice + location + terms to customer
+   * @param {string} bookingId
+   * @returns {Promise<{ success: boolean, whatsapp?: Object, error?: string }>}
+   */
+  static async sendWhatsAppConfirmation(bookingId) {
+    try {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}/send-whatsapp`, {
+        method: 'POST',
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.ok) {
+        return { success: false, whatsapp: data.whatsapp, error: data.error || 'Failed to send WhatsApp message' }
+      }
+      return { success: true, whatsapp: data.whatsapp }
+    } catch (err) {
+      console.error('[BOOKING:SERVICE:WHATSAPP_FAIL]', err)
+      return { success: false, error: err.message }
+    }
+  }
+
+  /**
    * Check if requested dates are available
    * @param {string} checkIn
    * @param {string} checkOut

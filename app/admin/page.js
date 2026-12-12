@@ -122,6 +122,7 @@ export default function AdminPage() {
   const [savingSale, setSavingSale] = useState(false)
   const [bannerUploading, setBannerUploading] = useState(false)
   const [resendingReportId, setResendingReportId] = useState(null)
+  const [sendingWhatsAppId, setSendingWhatsAppId] = useState(null)
 
   useEffect(() => {
     setMounted(true)
@@ -474,6 +475,32 @@ export default function AdminPage() {
       )
     } finally {
       setResendingReportId(null)
+    }
+  }
+
+  async function sendWhatsAppDispatch(item) {
+    setSendingWhatsAppId(item.id)
+    try {
+      const res = await adminFetch(`/api/bookings/${encodeURIComponent(item.id)}/send-whatsapp`, {
+        method: 'POST',
+      })
+      if (res.status === 401 || res.status === 403) return
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.ok) {
+        showAlert(
+          'WhatsApp Not Sent',
+          data.error || 'Could not send automated WhatsApp confirmation.',
+          'warning'
+        )
+        return
+      }
+      const modeLabel = data.whatsapp?.mode ? ` (${data.whatsapp.mode})` : ''
+      showSuccess(
+        'WhatsApp Sent',
+        `Confirmation with invoice, terms, and location sent to ${item.name} via ${data.whatsapp?.provider || 'WhatsApp API'}${modeLabel}.`
+      )
+    } finally {
+      setSendingWhatsAppId(null)
     }
   }
 
@@ -960,6 +987,8 @@ export default function AdminPage() {
             onUpdateStatus={updateBooking}
             onResendReport={resendOwnerReport}
             resendingReportId={resendingReportId}
+            onSendWhatsApp={sendWhatsAppDispatch}
+            sendingWhatsAppId={sendingWhatsAppId}
             onDelete={deleteBooking}
           />
         )}

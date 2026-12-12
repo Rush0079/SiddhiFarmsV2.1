@@ -68,8 +68,28 @@ export function calculateStayNights(checkIn, checkOut) {
   return Math.max(1, diffDays)
 }
 
+function formatWhatsAppFeedbackNote(whatsapp) {
+  if (!whatsapp || whatsapp.reason === 'skipped-unpaid-or-disabled') return ''
+  if (whatsapp.sent) {
+    const modeLabel = whatsapp.mode ? ` (${whatsapp.mode})` : ''
+    return ` Customer WhatsApp confirmation sent via ${whatsapp.provider || 'WhatsApp API'}${modeLabel}.`
+  }
+  if (whatsapp.reason === 'unconfigured-cloud-gateway') {
+    return ' WhatsApp Cloud API not configured yet (use manual Share button if needed).'
+  }
+  if (
+    whatsapp.reason === 'meta-api-error' ||
+    whatsapp.reason === 'provider-error' ||
+    whatsapp.reason === 'network-error' ||
+    whatsapp.reason === 'dispatch-exception'
+  ) {
+    return ` Customer WhatsApp failed (${whatsapp.errorMessage || whatsapp.reason}).`
+  }
+  return ''
+}
+
 /**
- * Summarizes owner/guest email delivery result from booking mutation API responses.
+ * Summarizes owner/guest email and WhatsApp delivery result from booking mutation API responses.
  * @param {Object|null|undefined} email
  * @param {string} [actionLabel]
  * @returns {{ deliveredToOwners: boolean, level: 'success'|'info'|'warning', message: string }}
@@ -91,12 +111,13 @@ export function summarizeBookingEmailStatus(email, actionLabel = 'Booking update
     }
   }
 
+  const whatsappNote = formatWhatsAppFeedbackNote(email.whatsapp)
   const ownerCount = Number(email.owners || 0)
   if (email.sent && ownerCount > 0) {
     return {
       deliveredToOwners: true,
       level: 'success',
-      message: `${actionLabel}. Owner Excel report sent to ${ownerCount} configured owner email address(es).`,
+      message: `${actionLabel}. Owner Excel report sent to ${ownerCount} configured owner email address(es).${whatsappNote}`,
     }
   }
 
@@ -111,7 +132,7 @@ export function summarizeBookingEmailStatus(email, actionLabel = 'Booking update
   return {
     deliveredToOwners: false,
     level: 'warning',
-    message: `${actionLabel}, but owner Excel email was not sent (${reason}).`,
+    message: `${actionLabel}, but owner Excel email was not sent (${reason}).${whatsappNote}`,
   }
 }
 
