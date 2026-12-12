@@ -6,6 +6,9 @@
 
 import { test, describe } from 'node:test'
 import assert from 'node:assert'
+import fs from 'node:fs'
+import path from 'node:path'
+import nextConfig from '../../../next.config.js'
 import {
   PassLocation,
   StaffGateAccess,
@@ -245,5 +248,35 @@ describe('Water Park Digital QR Pass & Dual-Gate Check-In Suite', () => {
     )
     assert.strictEqual(cancelledRes.ok, false)
     assert.strictEqual(cancelledRes.code, 'cancelled')
+  })
+
+  test('next.config.js Permissions-Policy permits same-origin camera scanning', async () => {
+    const headerRules = await nextConfig.headers()
+    const globalRule = headerRules.find((rule) => rule.source === '/(.*)')
+    assert.ok(globalRule)
+    const permHeader = globalRule.headers.find((h) => h.key === 'Permissions-Policy')
+    assert.ok(permHeader)
+    assert.ok(permHeader.value.includes('camera=(self)'))
+    assert.strictEqual(permHeader.value.includes('camera=()'), false)
+  })
+
+  test('public pass SQL columns exclude non-existent stay_type and scanner keeps video mounted', () => {
+    const rootDir = path.resolve(import.meta.dirname, '../../..')
+    const handlerSrc = fs.readFileSync(
+      path.join(rootDir, 'lib/api/handlers/waterpark-pass.js'),
+      'utf8'
+    )
+    const colsMatch = handlerSrc.match(/PUBLIC_PASS_BOOKING_COLUMNS\s*=\s*\n?\s*['"]([^'"]+)['"]/)
+    assert.ok(colsMatch, 'PUBLIC_PASS_BOOKING_COLUMNS constant must exist')
+    const cols = colsMatch[1].split(',').map((c) => c.trim()).filter(Boolean)
+    assert.strictEqual(cols.includes('stay_type'), false)
+    assert.ok(cols.includes('id') && cols.includes('guests') && cols.includes('paid'))
+
+    const scannerSrc = fs.readFileSync(
+      path.join(rootDir, 'features/waterpark-pass/components/gate-scanner/gate-scanner.jsx'),
+      'utf8'
+    )
+    assert.ok(!scannerSrc.includes('{cameraActive ? (\n              <div className={styles.videoStage}>'))
+    assert.ok(scannerSrc.includes('className={cameraActive ? styles.videoStage : \'hidden\'}'))
   })
 })

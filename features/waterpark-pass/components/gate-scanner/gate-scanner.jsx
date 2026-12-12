@@ -8,6 +8,7 @@ import {
   CameraOff,
   CheckCircle2,
   Clock,
+  ImageUp,
   Loader2,
   Lock,
   Minus,
@@ -65,6 +66,7 @@ export default function GateScanner({ initialToken = '', onCheckedIn }) {
 
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
+  const fileInputRef = useRef(null)
   const streamRef = useRef(null)
   const rafRef = useRef(null)
   const lastFrameCheckRef = useRef(0)
@@ -164,23 +166,62 @@ export default function GateScanner({ initialToken = '', onCheckedIn }) {
     setAllowWrongDate(false)
   }, [activeLocation, lookupData])
 
+  const decodeImageFile = async (file) => {
+    if (!file) return
+    setCameraError('')
+    setLookupError('')
+    try {
+      const bitmap = await createImageBitmap(file)
+      const canvas = canvasRef.current || document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) throw new Error('Unable to process uploaded QR image.')
+      ctx.drawImage(bitmap, 0, 0)
+      bitmap.close?.()
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      const qr = jsQR(imgData.data, canvas.width, canvas.height, {
+        inversionAttempts: 'attemptBoth',
+      })
+      if (!qr?.data) {
+        setLookupError('No valid QR code found in that image. Try cropping tighter or entering the Booking ID.')
+        return
+      }
+      setScanInput(qr.data)
+      await performLookup(qr.data)
+    } catch (err) {
+      setLookupError(err?.message || 'Unable to decode QR code from image.')
+    }
+  }
+
   const startCamera = async () => {
     setCameraError('')
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Camera API is unavailable on this browser. Please paste the pass link or enter Booking ID below.')
+      setCameraError('Camera API is unavailable on this browser. Upload a QR photo, paste the pass link, or enter Booking ID below.')
       return
     }
     try {
       stopCamera()
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      })
+      let stream
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        })
+      } catch (constraintErr) {
+        if (constraintErr?.name === 'OverconstrainedError' || constraintErr?.name === 'NotFoundError') {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+        } else {
+          throw constraintErr
+        }
+      }
       streamRef.current = stream
-      setCameraActive(true)
       const video = videoRef.current
-      if (!video) return
+      if (!video) {
+        throw new Error('Video preview failed to initialize.')
+      }
       video.srcObject = stream
+      setCameraActive(true)
       await video.play()
 
       const hasBarcodeDetector = typeof window !== 'undefined' && 'BarcodeDetector' in window
@@ -230,9 +271,9 @@ export default function GateScanner({ initialToken = '', onCheckedIn }) {
     } catch (err) {
       stopCamera()
       setCameraError(
-        err?.name === 'NotAllowedError'
-          ? 'Camera permission denied. Allow camera access or enter Booking ID manually.'
-          : err?.message || 'Unable to start rear camera.'
+        err?.name === 'NotAllowedError' || err?.name === 'SecurityError'
+          ? 'Camera permission denied. Allow camera access in browser site settings, scan a QR screenshot, or enter Booking ID below.'
+          : err?.message || 'Unable to start camera.'
       )
     }
   }
@@ -356,15 +397,14 @@ export default function GateScanner({ initialToken = '', onCheckedIn }) {
         {/* 2. Camera Stage + Manual Search */}
         <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start">
           <div className="space-y-3">
-            {cameraActive ? (
-              <div className={styles.videoStage}>
-                <video ref={videoRef} playsInline muted className={styles.videoFeed} />
-                <div className={styles.reticleOverlay}>
-                  <div className={styles.reticleBox} />
-                </div>
-                <canvas ref={canvasRef} className="hidden" />
+            <div className={cameraActive ? styles.videoStage : 'hidden'}>
+              <video ref={videoRef} playsInline muted autoPlay className={styles.videoFeed} />
+              <div className={styles.reticleOverlay}>
+                <div className={styles.reticleBox} />
               </div>
-            ) : (
+            </div>
+            <canvas ref={canvasRef} className="hidden" />
+            {!cameraActive && (
               <div className="flex aspect-4/3 max-w-[440px] mx-auto flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#c5d7c6] bg-[#f7faf7] p-6 text-center">
                 <QrCode size={44} className="text-[#315d4c]" />
                 <p className="mt-3 text-sm font-semibold text-[#173d35]">
@@ -394,6 +434,25 @@ export default function GateScanner({ initialToken = '', onCheckedIn }) {
                   <CameraOff size={16} /> Stop Camera
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#dfe7dc] bg-white px-4 py-2.5 text-sm font-semibold text-[#173d35] hover:bg-[#f3f5ef] cursor-pointer"
+              >
+                <ImageUp size={15} /> Scan QR Photo
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) decodeImageFile(file)
+                }}
+              />
 
               {lookupData?.booking && (
                 <button
