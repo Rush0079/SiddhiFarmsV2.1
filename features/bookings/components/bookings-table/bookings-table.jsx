@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Clock3, Share2, FileText, Trash2, Search } from 'lucide-react'
+import { Clock3, Share2, FileText, FileSpreadsheet, Loader2, Trash2, Search } from 'lucide-react'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { formatTime12h } from '@/lib/helpers/formatting'
 import { filterBookings } from './bookings-table.model'
@@ -18,6 +18,8 @@ export default function BookingsTable({
   onMarkPaid,
   onMarkBalancePaid,
   onUpdateStatus,
+  onResendReport,
+  resendingReportId = null,
   onDelete,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
@@ -213,6 +215,23 @@ export default function BookingsTable({
                     >
                       <FileText size={14} />
                     </a>
+
+                    {item.paid && onResendReport && (
+                      <button
+                        type="button"
+                        onClick={() => onResendReport(item)}
+                        disabled={resendingReportId === item.id}
+                        title="Resend 30-day Excel report to owners"
+                        aria-label="Resend 30-day Excel report to owners"
+                        className="flex items-center justify-center rounded-lg bg-amber-100/80 p-2 text-amber-800 hover:bg-amber-600 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        {resendingReportId === item.id ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <FileSpreadsheet size={14} />
+                        )}
+                      </button>
+                    )}
                   </div>
                 </td>
 

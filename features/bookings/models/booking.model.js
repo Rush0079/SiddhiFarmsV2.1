@@ -67,3 +67,50 @@ export function calculateStayNights(checkIn, checkOut) {
   const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24))
   return Math.max(1, diffDays)
 }
+
+/**
+ * Summarizes owner/guest email delivery result from booking mutation API responses.
+ * @param {Object|null|undefined} email
+ * @param {string} [actionLabel]
+ * @returns {{ deliveredToOwners: boolean, level: 'success'|'info'|'warning', message: string }}
+ */
+export function summarizeBookingEmailStatus(email, actionLabel = 'Booking updated') {
+  if (!email) {
+    return {
+      deliveredToOwners: false,
+      level: 'warning',
+      message: `${actionLabel}, but no email delivery confirmation was returned.`,
+    }
+  }
+
+  if (email.reason === 'already-paid') {
+    return {
+      deliveredToOwners: false,
+      level: 'info',
+      message: `${actionLabel} (this booking was already marked paid).`,
+    }
+  }
+
+  const ownerCount = Number(email.owners || 0)
+  if (email.sent && ownerCount > 0) {
+    return {
+      deliveredToOwners: true,
+      level: 'success',
+      message: `${actionLabel}. Owner Excel report sent to ${ownerCount} configured owner email address(es).`,
+    }
+  }
+
+  const reasonMap = {
+    'gmail-not-configured': 'GMAIL_USER or GMAIL_APP_PASSWORD is not configured',
+    'no-owner-recipients': 'OWNER_EMAILS is not configured',
+    'no-recipients': 'no recipient emails configured',
+    'delivery-failed': 'SMTP email delivery failed',
+  }
+  const reason = email.ownerWarning || reasonMap[email.reason] || email.reason || 'owner email was not sent'
+
+  return {
+    deliveredToOwners: false,
+    level: 'warning',
+    message: `${actionLabel}, but owner Excel email was not sent (${reason}).`,
+  }
+}

@@ -60,19 +60,36 @@ export default function SuperAdminOtpDialog({ authModal, setAuthModal, onConfirm
           Enter the 6-digit authorization code sent to your Super Admin email &amp; mobile:
         </p>
 
-        <div className="mt-2 space-y-1 text-xs text-[#173d35] bg-[#edf2ea] p-2.5 rounded-xl">
-          <div className="flex items-center gap-1.5 font-medium">
-            <Mail size={13} className="text-[#315d4c]" />
-            <span>
-              Email: <strong className="font-mono">{authModal.maskedEmail}</strong>
+        <div className="mt-2 space-y-2 text-xs text-[#173d35] bg-[#edf2ea] p-3 rounded-xl">
+          <div className="flex items-center justify-between font-medium">
+            <div className="flex items-center gap-1.5">
+              <Mail size={14} className="text-[#315d4c]" />
+              <span>Email: <strong className="font-mono">{authModal.maskedEmail}</strong></span>
+            </div>
+            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+              ✓ Sent to Inbox
             </span>
           </div>
           {authModal.maskedPhone && (
-            <div className="flex items-center gap-1.5 font-medium">
-              <Smartphone size={13} className="text-[#315d4c]" />
-              <span>
-                Mobile: <strong className="font-mono">{authModal.maskedPhone}</strong>
-              </span>
+            <div className="flex items-center justify-between font-medium">
+              <div className="flex items-center gap-1.5">
+                <Smartphone size={14} className="text-[#315d4c]" />
+                <span>Mobile: <strong className="font-mono">{authModal.maskedPhone}</strong></span>
+              </div>
+              {authModal.channels?.mobile ? (
+                <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                  ✓ Sent via SMS
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold text-amber-900 bg-amber-200 px-2 py-0.5 rounded-full">
+                  Email-Only Mode
+                </span>
+              )}
+            </div>
+          )}
+          {!authModal.channels?.mobile && (
+            <div className="pt-1 text-[11px] text-amber-950 border-t border-amber-200/60 leading-tight">
+              💡 <strong>Mobile SMS Notice:</strong> To receive OTP on mobile, add <code className="bg-amber-100 px-1 py-0.2 rounded font-mono">FAST2SMS_API_KEY</code> in <code className="bg-amber-100 px-1 py-0.2 rounded font-mono">.env.local</code>. Please check your email inbox above for your 6-digit code!
             </div>
           )}
         </div>

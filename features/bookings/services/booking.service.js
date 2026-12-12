@@ -49,6 +49,31 @@ export class BookingService {
   }
 
   /**
+   * Re-dispatch the owner email with the 30-day Excel booking ledger for a paid booking
+   * @param {string} bookingId
+   * @param {Object} [options]
+   * @param {boolean} [options.sendCustomer=false]
+   * @returns {Promise<{ success: boolean, email?: Object, error?: string }>}
+   */
+  static async resendOwnerReport(bookingId, { sendCustomer = false } = {}) {
+    try {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}/resend-report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sendCustomer }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.ok) {
+        return { success: false, email: data.email, error: data.error || 'Failed to resend Excel report' }
+      }
+      return { success: true, email: data.email }
+    } catch (err) {
+      console.error('[BOOKING:SERVICE:RESEND_REPORT_FAIL]', err)
+      return { success: false, error: err.message }
+    }
+  }
+
+  /**
    * Check if requested dates are available
    * @param {string} checkIn
    * @param {string} checkOut

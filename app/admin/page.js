@@ -40,6 +40,7 @@ import { ShieldCheck } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { showSuccess, showError, showAlert, showConfirm, showToast } from '@/lib/swal'
 import { LuxuryPageLoader } from '@/components/luxury-loader'
+import { summarizeBookingEmailStatus } from '@/features/bookings'
 
 // ─── Admin Domain Components (Component-Based Architecture) ─────────────────
 import AdminHeader from '@/components/admin/admin-header'
@@ -48,6 +49,7 @@ import OverviewTab from '@/components/admin/overview-tab'
 import BookingsTab from '@/components/admin/bookings-tab'
 import ShortStaysTab from '@/components/admin/short-stays-tab'
 import PricingTab from '@/components/admin/pricing-tab'
+import CampaignsTab from '@/components/admin/campaigns-tab'
 import FlashSaleTab from '@/components/admin/flash-sale-tab'
 import AdvanceCodesTab from '@/components/admin/advance-codes-tab'
 import PaymentsTab from '@/components/admin/payments-tab'
@@ -119,6 +121,7 @@ export default function AdminPage() {
   const [authModal, setAuthModal] = useState(null)
   const [savingSale, setSavingSale] = useState(false)
   const [bannerUploading, setBannerUploading] = useState(false)
+  const [resendingReportId, setResendingReportId] = useState(null)
 
   useEffect(() => {
     setMounted(true)
@@ -362,6 +365,15 @@ export default function AdminPage() {
   }
 
   // ─── Domain Handlers: Bookings & Payments ─────────────────────────────────
+  function showBookingEmailFeedback(title, email, actionLabel) {
+    const summary = summarizeBookingEmailStatus(email, actionLabel)
+    if (summary.level === 'success') {
+      showSuccess(title, summary.message)
+    } else {
+      showAlert(title, summary.message, summary.level)
+    }
+  }
+
   async function updateBooking(id, status) {
     console.log(`[UI:AdminPage:BOOKING] Updating booking ${id} status to ${status}`)
     const res = await adminFetch(`/api/bookings/${id}`, {
@@ -376,18 +388,7 @@ export default function AdminPage() {
       return
     }
     if (status === 'confirmed' && data.email) {
-      if (data.email.sent) {
-        showSuccess(
-          'Booking Confirmed',
-          `Owner report accepted for delivery to ${data.email.owners || 0} configured owner email address(es).`
-        )
-      } else {
-        showAlert(
-          'Booking Confirmed',
-          `Booking confirmed, but owner email was not sent (${data.email.reason || 'unknown error'}).`,
-          'warning'
-        )
-      }
+      showBookingEmailFeedback('Booking Confirmed', data.email, 'Booking confirmed')
     } else {
       showToast(`Booking marked as ${status}`)
     }
@@ -409,9 +410,11 @@ export default function AdminPage() {
       body: JSON.stringify({ markBalance: true }),
     })
     if (res.ok) {
-      showSuccess(
+      const data = await res.json().catch(() => ({}))
+      showBookingEmailFeedback(
         'Balance Cleared',
-        `Booking ${item.id} is now marked 100% paid and confirmed. Clearance confirmation email dispatched.`
+        data.email,
+        `Booking ${item.id} is marked 100% paid and confirmed`
       )
       loadAll()
     } else {
@@ -436,15 +439,41 @@ export default function AdminPage() {
       body: JSON.stringify({ paid: true, status: 'confirmed' }),
     })
     if (res.ok) {
-      showSuccess(
+      const data = await res.json().catch(() => ({}))
+      showBookingEmailFeedback(
         'Payment Confirmed',
-        `Booking ${item.id} is confirmed and invoice email has been sent.`
+        data.email,
+        `Booking ${item.id} is confirmed`
       )
       loadAll()
     } else {
       if (res.status === 401 || res.status === 403) return
       const d = await res.json().catch(() => ({}))
       showError('Failed', d.error || 'Could not mark booking paid')
+    }
+  }
+
+  async function resendOwnerReport(item) {
+    setResendingReportId(item.id)
+    try {
+      const res = await adminFetch(`/api/bookings/${encodeURIComponent(item.id)}/resend-report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sendCustomer: false }),
+      })
+      if (res.status === 401 || res.status === 403) return
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.ok) {
+        showError('Report Not Sent', data.error || 'Could not send owner Excel report')
+        return
+      }
+      showBookingEmailFeedback(
+        'Excel Report Sent',
+        data.email,
+        `30-day Excel ledger resent for ${item.id}`
+      )
+    } finally {
+      setResendingReportId(null)
     }
   }
 
@@ -855,6 +884,7 @@ export default function AdminPage() {
     ...(canManagePricing
       ? [
           ['pricing', 'Pricing & offers'],
+          ['campaigns', '🎁 Holiday sales'],
           ['sales', '⚡ Flash sales'],
           ['advance', 'Advance codes'],
           ['payments', 'Payments'],
@@ -928,6 +958,8 @@ export default function AdminPage() {
             onMarkPaid={markPaid}
             onMarkBalancePaid={markBalancePaid}
             onUpdateStatus={updateBooking}
+            onResendReport={resendOwnerReport}
+            resendingReportId={resendingReportId}
             onDelete={deleteBooking}
           />
         )}
@@ -967,6 +999,11 @@ export default function AdminPage() {
             onCreateCoupon={createCoupon}
             onDeleteCoupon={deleteCoupon}
           />
+        )}
+
+        {/* Holiday Sales Automation & Broadcasts */}
+        {canManagePricing && tab === 'campaigns' && (
+          <CampaignsTab adminFetch={adminFetch} />
         )}
 
         {/* 8. Tab 5: Scheduled Flash Sales */}

@@ -1,0 +1,202 @@
+.feedContainer {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 380px;
+  width: 100%;
+}
+
+.feedHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timelineIcon {
+  font-size: 0.95rem;
+}
+
+.headerTitle {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.turnCount {
+  font-size: 0.75rem;
+  color: #64748b;
+  font-family: monospace;
+}
+
+.turnsList {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+}
+
+.turnsList::-webkit-scrollbar {
+  width: 4px;
+}
+
+.turnsList::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #64748b;
+  text-align: center;
+  gap: 6px;
+}
+
+.emptyState p {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.emptyHint {
+  font-size: 0.75rem;
+  color: #475569;
+}
+
+.turnCard {
+  padding: 10px 14px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: fadeIn 0.25s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.userCard {
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  align-self: flex-end;
+  max-width: 85%;
+}
+
+.fridayCard {
+  background: rgba(168, 85, 247, 0.08);
+  border: 1px solid rgba(168, 85, 247, 0.2);
+  align-self: flex-start;
+  max-width: 90%;
+}
+
+.turnMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.speakerBadge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.userCard .speakerBadge {
+  color: #38bdf8;
+}
+
+.fridayCard .speakerBadge {
+  color: #c084fc;
+}
+
+.emotionTag {
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.turnTime {
+  font-size: 0.65rem;
+  color: #475569;
+  margin-left: auto;
+}
+
+.turnText {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #f1f5f9;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.inputBar {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.textInput {
+  flex: 1;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 8px 14px;
+  color: #f8fafc;
+  font-size: 0.84rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.textInput:focus {
+  border-color: #38bdf8;
+}
+
+.textInput::placeholder {
+  color: #64748b;
+}
+
+.sendButton {
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  color: #0f172a;
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.15s;
+}
+
+.sendButton:hover {
+  opacity: 0.92;
+  transform: scale(1.02);
+}

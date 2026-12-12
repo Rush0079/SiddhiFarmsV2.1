@@ -11,6 +11,7 @@ import {
   BookingDefaults,
   validateBookingRequest,
   calculateStayNights,
+  summarizeBookingEmailStatus,
 } from '../models/booking.model.js'
 
 describe('Booking Model & Validation Suite', () => {
@@ -44,5 +45,33 @@ describe('Booking Model & Validation Suite', () => {
   test('calculateStayNights returns correct night counts', () => {
     assert.strictEqual(calculateStayNights('2026-10-01', '2026-10-04'), 3)
     assert.strictEqual(calculateStayNights('2026-10-01', '2026-10-01'), 1)
+  })
+
+  test('summarizeBookingEmailStatus accurately distinguishes owner delivery vs silent skip', () => {
+    const ok = summarizeBookingEmailStatus({ sent: true, customer: true, owners: 2 }, 'Payment confirmed')
+    assert.strictEqual(ok.deliveredToOwners, true)
+    assert.strictEqual(ok.level, 'success')
+    assert.ok(ok.message.includes('2 configured owner'))
+
+    const missingOwners = summarizeBookingEmailStatus(
+      { sent: true, customer: true, owners: 0, ownerWarning: 'OWNER_EMAILS is not configured' },
+      'Payment confirmed'
+    )
+    assert.strictEqual(missingOwners.deliveredToOwners, false)
+    assert.strictEqual(missingOwners.level, 'warning')
+    assert.ok(missingOwners.message.includes('OWNER_EMAILS'))
+
+    const alreadyPaid = summarizeBookingEmailStatus({ sent: false, reason: 'already-paid' }, 'Updated')
+    assert.strictEqual(alreadyPaid.deliveredToOwners, false)
+    assert.strictEqual(alreadyPaid.level, 'info')
+
+    const noPayload = summarizeBookingEmailStatus(null, 'Updated')
+    assert.strictEqual(noPayload.deliveredToOwners, false)
+    assert.strictEqual(noPayload.level, 'warning')
+
+    const smtpFail = summarizeBookingEmailStatus({ sent: false, reason: 'delivery-failed' }, 'Resend')
+    assert.strictEqual(smtpFail.deliveredToOwners, false)
+    assert.strictEqual(smtpFail.level, 'warning')
+    assert.ok(smtpFail.message.includes('SMTP email delivery failed'))
   })
 })
