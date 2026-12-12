@@ -114,3 +114,54 @@ export function summarizeBookingEmailStatus(email, actionLabel = 'Booking update
     message: `${actionLabel}, but owner Excel email was not sent (${reason}).`,
   }
 }
+
+const IST_TIME_ZONE = 'Asia/Kolkata'
+
+const IST_PARTS_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: IST_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+})
+
+/**
+ * Converts a timestamp into a Date whose UTC fields mirror Asia/Kolkata (IST) wall-clock time.
+ * ExcelJS derives spreadsheet serial timestamps from `date.getTime()`, so using this helper
+ * guarantees the Excel cell displays IST regardless of server runtime timezone.
+ *
+ * @param {string|number|Date|null|undefined} value
+ * @returns {Date|null}
+ */
+export function toIstExcelDate(value) {
+  if (!value) return null
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return null
+
+  const parts = Object.fromEntries(
+    IST_PARTS_FORMATTER.formatToParts(parsed)
+      .filter((part) => part.type !== 'literal')
+      .map((part) => [part.type, Number(part.value)])
+  )
+
+  return new Date(Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour % 24, parts.minute, parts.second))
+}
+
+/**
+ * Formats a Date as YYYY-MM-DD in Asia/Kolkata (IST).
+ * @param {string|number|Date} [value]
+ * @returns {string}
+ */
+export function formatIstIsoDate(value = new Date()) {
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return ''
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: IST_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(parsed)
+}

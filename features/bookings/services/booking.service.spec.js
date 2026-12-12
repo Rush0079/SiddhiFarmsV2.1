@@ -12,6 +12,8 @@ import {
   validateBookingRequest,
   calculateStayNights,
   summarizeBookingEmailStatus,
+  toIstExcelDate,
+  formatIstIsoDate,
 } from '../models/booking.model.js'
 
 describe('Booking Model & Validation Suite', () => {
@@ -73,5 +75,29 @@ describe('Booking Model & Validation Suite', () => {
     assert.strictEqual(smtpFail.deliveredToOwners, false)
     assert.strictEqual(smtpFail.level, 'warning')
     assert.ok(smtpFail.message.includes('SMTP email delivery failed'))
+  })
+
+  test('toIstExcelDate converts UTC timestamps into Asia/Kolkata wall-clock Excel dates', () => {
+    // 09:48 UTC == 15:18 (03:18 PM) IST
+    const afternoon = toIstExcelDate('2026-12-12T09:48:00.000Z')
+    assert.strictEqual(afternoon.toISOString(), '2026-12-12T15:18:00.000Z')
+
+    // 18:30 UTC == 00:00 midnight next day in IST (must be hour 0, not 24)
+    const midnight = toIstExcelDate('2026-12-12T18:30:00.000Z')
+    assert.strictEqual(midnight.toISOString(), '2026-12-13T00:00:00.000Z')
+
+    // Year rollover from UTC Dec 31 evening into Jan 1 IST
+    const newYear = toIstExcelDate('2026-12-31T19:15:30.000Z')
+    assert.strictEqual(newYear.toISOString(), '2027-01-01T00:45:30.000Z')
+
+    assert.strictEqual(toIstExcelDate(null), null)
+    assert.strictEqual(toIstExcelDate(''), null)
+    assert.strictEqual(toIstExcelDate('invalid-date'), null)
+  })
+
+  test('formatIstIsoDate formats calendar date in Asia/Kolkata', () => {
+    assert.strictEqual(formatIstIsoDate('2026-12-12T20:00:00.000Z'), '2026-12-13')
+    assert.strictEqual(formatIstIsoDate('2026-12-12T09:48:00.000Z'), '2026-12-12')
+    assert.strictEqual(formatIstIsoDate('invalid'), '')
   })
 })
