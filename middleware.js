@@ -34,6 +34,18 @@ export async function middleware(request) {
     return res
   }
 
+  // Fast local check first: avoid 2 Supabase round-trips when 2FA cookie is absent/invalid
+  const twoFACookie = request.cookies.get('siddhi_2fa_session')?.value
+  const sessionValid = await verify2FASessionToken(twoFACookie)
+
+  if (!sessionValid || !sessionValid.userId) {
+    console.warn(`[MIDDLEWARE:2FA_REQUIRED] Access blocked to ${pathname} - Missing/invalid 2FA cookie`)
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    url.searchParams.set('next', pathname)
+    return createRedirect(url)
+  }
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || DEFAULT_ANON_KEY,
@@ -51,7 +63,12 @@ export async function middleware(request) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  // Verify auth session and role in parallel to cut cross-region latency in half
+  const [userRes, profileRes] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from('profiles').select('role').eq('id', sessionValid.userId).single(),
+  ])
+  const user = userRes?.data?.user || null
 
   if (!user) {
     const url = request.nextUrl.clone()
@@ -60,33 +77,22 @@ export async function middleware(request) {
     return createRedirect(url)
   }
 
-  // Check role
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
+  if (sessionValid.userId !== user.id) {
+    console.warn(`[MIDDLEWARE:2FA_MISMATCH] Access blocked to ${pathname} for ${user.email}`)
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    url.searchParams.set('next', pathname)
+    url.searchParams.set('reason', '2fa_required')
+    return createRedirect(url)
+  }
 
-  const role = profile?.role || 'customer'
+  const role = profileRes?.data?.role || 'customer'
   const isStaffOrAdmin = ['staff', 'manager', 'super_admin'].includes(role)
 
   if (!isStaffOrAdmin || (isJarvisPath && role !== 'super_admin')) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
     url.searchParams.set('error', 'unauthorized')
-    return createRedirect(url)
-  }
-
-  // Enforce 2FA Security Token Verification for all administrative access
-  const twoFACookie = request.cookies.get('siddhi_2fa_session')?.value
-  const sessionValid = await verify2FASessionToken(twoFACookie)
-
-  if (!sessionValid || sessionValid.userId !== user.id) {
-    console.warn(`[MIDDLEWARE:2FA_REQUIRED] Access blocked to ${pathname} for ${user.email} - Missing/invalid 2FA cookie`)
-    const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    url.searchParams.set('next', pathname)
-    url.searchParams.set('reason', '2fa_required')
     return createRedirect(url)
   }
 

@@ -39,6 +39,7 @@ import {
   handleGetPricing,
   handlePostPricing,
 } from '@/lib/api/handlers/pricing'
+import { handleGetHomeBootstrap } from '@/lib/api/handlers/home'
 import {
   handleGetBookings,
   handleGetPublicBooking,
@@ -82,6 +83,7 @@ import {
 } from '@/lib/api/handlers/flash-sale'
 import {
   handleGetCustomers,
+  handleGetAdminBootstrap,
   handlePatchCustomerRole,
   handleDeleteCustomer,
   handleRequestAuthOtp,
@@ -114,6 +116,11 @@ export async function GET(request, { params }) {
     // 1. GET /api/pricing
     if (path[0] === 'pricing') {
       return handleGetPricing(admin)
+    }
+
+    // 1b. GET /api/home-bootstrap
+    if (path[0] === 'home-bootstrap') {
+      return handleGetHomeBootstrap(admin)
     }
 
     // 2. GET /api/bookings (Admin list)
@@ -156,7 +163,10 @@ export async function GET(request, { params }) {
       return handleGetTerms(admin)
     }
 
-    // 10. GET /api/admin/summary
+    // 10. GET /api/admin/summary & /api/admin/bootstrap
+    if (path[0] === 'admin' && path[1] === 'bootstrap') {
+      return handleGetAdminBootstrap(admin, request)
+    }
     if (path[0] === 'admin' && path[1] === 'summary') {
       return handleGetSummary(admin, request)
     }

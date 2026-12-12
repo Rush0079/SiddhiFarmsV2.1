@@ -22,3 +22,19 @@ export function isSessionExpired(lastActiveTime, currentTime = Date.now(), timeo
   if (!lastActiveTime || lastActiveTime <= 0) return false
   return (currentTime - lastActiveTime) >= timeoutMs
 }
+
+/**
+ * Keeps an active admin session alive while actively interacting with the main website
+ * in the same browser session, without resurrecting already-expired sessions.
+ */
+export function shouldRefreshSiteActivity({
+  isAdministrative,
+  storedLastActive,
+  now = Date.now(),
+  timeoutMs = SessionTimeoutConfig.INACTIVITY_TIMEOUT_MS,
+}) {
+  if (isAdministrative) return true
+  const numeric = Number(storedLastActive || 0)
+  if (!numeric || numeric <= 0) return false
+  return !isSessionExpired(numeric, now, timeoutMs)
+}

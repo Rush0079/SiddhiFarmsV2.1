@@ -28,7 +28,7 @@
 
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Script from 'next/script'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { siteImage } from '@/lib/siteImages'
@@ -81,6 +81,7 @@ export default function HomePage() {
 
   /** @memo supabase - Supabase browser client singleton */
   const supabase = useMemo(() => createSupabaseBrowserClient(), [])
+  const lastLoadedProfileUserIdRef = useRef(null)
 
   /** Image resolver helper merging dynamic CMS overrides with local fallback assets */
   const img = (key) => siteImage(images, key)
@@ -95,7 +96,8 @@ export default function HomePage() {
       if (!mounted) return
       const currentUser = session?.user || null
       setUser(currentUser)
-      if (currentUser) {
+      if (currentUser && lastLoadedProfileUserIdRef.current !== currentUser.id) {
+        lastLoadedProfileUserIdRef.current = currentUser.id
         fetchUserProfile(currentUser.id)
       }
     })
@@ -107,8 +109,12 @@ export default function HomePage() {
       const currentUser = session?.user || null
       setUser(currentUser)
       if (currentUser) {
-        fetchUserProfile(currentUser.id)
+        if (lastLoadedProfileUserIdRef.current !== currentUser.id) {
+          lastLoadedProfileUserIdRef.current = currentUser.id
+          fetchUserProfile(currentUser.id)
+        }
       } else {
+        lastLoadedProfileUserIdRef.current = null
         setProfile(null)
       }
     })
@@ -141,40 +147,34 @@ export default function HomePage() {
     }
   }
 
-  // ─── Pricing, Images & Flash Sale Ingestion ──────────────────────────────
+  // ─── Pricing, Images & Flash Sale Ingestion (Single Round-Trip Bootstrap) ──
   useEffect(() => {
-    console.log('[UI:HomePage:DATA] Loading pricing, images & flash-sale data')
-
-    // Ingest pricing
-    fetch('/api/pricing')
-      .then((res) => (res.ok ? res.json() : Promise.reject('Failed to load pricing')))
+    let active = true
+    fetch(`/api/home-bootstrap?t=${Date.now()}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : Promise.reject('Failed to load home bootstrap')))
       .then((data) => {
-        console.log('[UI:HomePage:DATA] Pricing loaded successfully', data)
-        setPricing(data)
-      })
-      .catch((err) => console.error('[UI:HomePage:DATA:ERROR] Pricing error:', err))
-
-    // Ingest image CMS overrides
-    fetch('/api/images')
-      .then((res) => (res.ok ? res.json() : {}))
-      .then((data) => {
-        console.log('[UI:HomePage:DATA] Site images loaded')
-        setImages(data || {})
-      })
-      .catch((err) => console.warn('[UI:HomePage:DATA:WARN] Images error:', err))
-
-    // Ingest active flash sale
-    fetch(`/api/flash-sale?t=${Date.now()}`, { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.active && data?.sale) {
-          console.log('[UI:HomePage:DATA] Active flash sale loaded:', data.sale.name)
-          setFlashSale(data.sale)
+        if (!active) return
+        setPricing(data?.pricing || {})
+        setImages(data?.images || {})
+        if (data?.flashSale?.active && data?.flashSale?.sale) {
+          setFlashSale(data.flashSale.sale)
         } else {
           setFlashSale(null)
         }
       })
-      .catch((err) => console.warn('[UI:HomePage:DATA:WARN] Flash sale error:', err))
+      .catch(() => {
+        if (!active) return
+        fetch('/api/pricing').then((r) => (r.ok ? r.json() : {})).then((d) => active && setPricing(d)).catch(() => {})
+        fetch('/api/images').then((r) => (r.ok ? r.json() : {})).then((d) => active && setImages(d || {})).catch(() => {})
+        fetch(`/api/flash-sale?t=${Date.now()}`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => active && setFlashSale(d?.active && d?.sale ? d.sale : null))
+          .catch(() => {})
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   // ─── Flash Sale Countdown Loop ────────────────────────────────────────────

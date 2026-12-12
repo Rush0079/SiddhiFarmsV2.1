@@ -41,7 +41,7 @@ function formatIst(iso) {
   return Number.isNaN(d.getTime()) ? String(iso) : `${IST_DATE_TIME.format(d)} IST`
 }
 
-export default function GateScanner({ initialToken = '', onCheckedIn }) {
+export default function GateScanner({ initialToken = '', onCheckedIn, onSessionResolved }) {
   const [scanInput, setScanInput] = useState(initialToken)
   const [activeLocation, setActiveLocation] = useState(PassLocation.WATER_PARK)
   const [gateAccess, setGateAccess] = useState('all')
@@ -122,6 +122,12 @@ export default function GateScanner({ initialToken = '', onCheckedIn }) {
           )
         }
         if (json.manager) setManager(json.manager)
+        if (onSessionResolved && json.manager) {
+          onSessionResolved({
+            ...json.manager,
+            gate_access: json.gateAccess || 'all',
+          })
+        }
 
         if (!res.ok) {
           setLookupError(json.error || 'Could not verify booking pass.')
@@ -147,7 +153,7 @@ export default function GateScanner({ initialToken = '', onCheckedIn }) {
         setLoadingLookup(false)
       }
     },
-    [activeLocation]
+    [activeLocation, onSessionResolved]
   )
 
   useEffect(() => {

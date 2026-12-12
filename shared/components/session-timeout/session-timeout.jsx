@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
-import { SessionTimeoutConfig, isSessionExpired } from './session-timeout.model'
+import { SessionTimeoutConfig, isSessionExpired, shouldRefreshSiteActivity } from './session-timeout.model'
 import styles from './session-timeout.module.css'
 
 export default function SessionTimeout() {
@@ -12,9 +12,46 @@ export default function SessionTimeout() {
   const lastUpdateRef = useRef(Date.now())
 
   useEffect(() => {
-    // Only enforce session timeout on administrative routes
-    const isAdministrative = pathname && (pathname.startsWith('/admin') || pathname.startsWith('/jarvis'))
-    if (!isAdministrative) return
+    const isAdministrative = Boolean(pathname && (pathname.startsWith('/admin') || pathname.startsWith('/jarvis')))
+
+    // On public routes, only keep an already-active non-expired admin session fresh on user interaction
+    if (!isAdministrative) {
+      let hasActiveAdminSession = false
+      try {
+        const stored = localStorage.getItem(SessionTimeoutConfig.STORAGE_KEY)
+        hasActiveAdminSession = shouldRefreshSiteActivity({
+          isAdministrative: false,
+          storedLastActive: stored,
+          now: Date.now(),
+        })
+      } catch {}
+      if (!hasActiveAdminSession) return
+
+      const refreshOnSiteActivity = () => {
+        const now = Date.now()
+        if (now - lastUpdateRef.current <= SessionTimeoutConfig.WRITE_THROTTLE_MS) return
+        try {
+          const stored = localStorage.getItem(SessionTimeoutConfig.STORAGE_KEY)
+          if (
+            !shouldRefreshSiteActivity({
+              isAdministrative: false,
+              storedLastActive: stored,
+              now,
+            })
+          ) {
+            return
+          }
+          lastUpdateRef.current = now
+          localStorage.setItem(SessionTimeoutConfig.STORAGE_KEY, String(now))
+        } catch {}
+      }
+
+      const siteEvents = ['mousedown', 'keydown', 'touchstart', 'scroll', 'click']
+      siteEvents.forEach((e) => window.addEventListener(e, refreshOnSiteActivity, { passive: true }))
+      return () => {
+        siteEvents.forEach((e) => window.removeEventListener(e, refreshOnSiteActivity))
+      }
+    }
 
     let isTerminating = false
 
@@ -47,18 +84,14 @@ export default function SessionTimeout() {
         }
       })
 
-      // 2. Clear server-side HTTP-only 2FA session and Supabase SSR cookies (awaited!)
-      try {
-        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
-      } catch {}
+      // 2. Clear server HTTP-only 2FA session & Supabase client auth in parallel
+      const supabase = createSupabaseBrowserClient()
+      await Promise.allSettled([
+        fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }),
+        supabase?.auth?.signOut(),
+      ])
 
-      // 3. Complete Supabase client signOut (awaited!)
-      try {
-        const supabase = createSupabaseBrowserClient()
-        await supabase?.auth?.signOut()?.catch(() => {})
-      } catch {}
-
-      // 4. CRITICAL: Replace history state so browser Back button cannot return to /admin
+      // 3. CRITICAL: Replace history state so browser Back button cannot return to /admin
       window.location.replace('/login?reason=timeout')
     }
 

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowUpRight, Clock, LogOut, Menu, User, Waves, X, Zap } from 'lucide-react'
 import SiddhiLogo from '@/components/siddhi-logo'
@@ -94,14 +95,13 @@ export default function Navbar({
               </motion.a>
             ))}
             {isStaff && (
-              <motion.a
+              <Link
                 href="/admin"
-                whileHover={{ y: -1, backgroundColor: 'rgba(246, 189, 80, 0.15)' }}
-                whileTap={{ scale: 0.95 }}
-                className="rounded-full px-3 py-1.5 text-[#f6bd50] font-semibold transition-colors duration-200 hover:text-white whitespace-nowrap"
+                prefetch
+                className="rounded-full px-3 py-1.5 text-[#f6bd50] font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#f6bd50]/15 hover:text-white whitespace-nowrap"
               >
                 Admin
-              </motion.a>
+              </Link>
             )}
           </div>
 
@@ -173,7 +173,7 @@ export default function Navbar({
                 <a href="#experiences" onClick={() => setMenuOpen(false)} className="hover:text-[#f6bd50] transition">Experiences</a>
                 <a href="#story" onClick={() => setMenuOpen(false)} className="hover:text-[#f6bd50] transition">Our story</a>
                 <a href="#contact" onClick={() => setMenuOpen(false)} className="hover:text-[#f6bd50] transition">Contact</a>
-                {isStaff ? <a href="/admin" className="text-[#f6bd50]">Admin dashboard</a> : null}
+                {isStaff ? <Link href="/admin" prefetch onClick={() => setMenuOpen(false)} className="text-[#f6bd50]">Admin dashboard</Link> : null}
                 <div className="border-t border-white/15 pt-4 mt-2 flex flex-col gap-3">
                   {user ? (
                     <button onClick={onSignOut} className="text-left text-sm text-white/70 cursor-pointer">Sign out</button>

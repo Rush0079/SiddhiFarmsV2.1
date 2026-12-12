@@ -94,28 +94,22 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
       // Reset failed attempts
       setFailedAttempts(0)
 
-      // Fetch role to determine if 2FA is required
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role, phone')
-        .eq('id', data.user.id)
-        .single()
+      // Request 2FA check & OTP dispatch directly (server verifies role cleanly in 1 round-trip)
+      const otpResult = await AuthService.requestTwoFactorOtp({ email: cleanEmail })
 
-      const role = profile?.role || 'customer'
-      const isAdminRole = ['staff', 'manager', 'super_admin'].includes(role)
+      if (otpResult.success && otpResult.requires2FA) {
+        const target = nextUrl.startsWith('/admin') ? nextUrl : '/admin'
+        router.prefetch(target)
+        setMaskedEmail(otpResult.maskedEmail || cleanEmail)
+        setMaskedPhone(otpResult.maskedPhone || '')
+        setResendCooldown(45)
+        setStep('otp')
+        setLoading(false)
+        return
+      }
 
-      if (isAdminRole) {
-        // Dispatch 2FA OTP
-        const otpResult = await AuthService.requestTwoFactorOtp({ email: cleanEmail })
-
-        if (otpResult.success && otpResult.requires2FA) {
-          setMaskedEmail(otpResult.maskedEmail || cleanEmail)
-          setMaskedPhone(otpResult.maskedPhone || '')
-          setResendCooldown(45)
-          setStep('otp')
-          setLoading(false)
-          return
-        }
+      if (!otpResult.success) {
+        throw new Error(otpResult.error || 'Unable to verify staff account status.')
       }
 
       // Non-admin customer proceeds directly - replace history so Back button does not return to login form

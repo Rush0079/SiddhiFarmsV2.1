@@ -54,12 +54,13 @@ export default function AdminHeader({ profile, onSignOut }) {
           >
             <QrCode size={14} /> Gate QR Scanner
           </Link>
-          <a
+          <Link
             href="/"
+            prefetch
             className="flex items-center gap-2 text-sm text-white/70 hover:text-white transition-colors"
           >
             <ArrowLeft size={15} /> Site
-          </a>
+          </Link>
           <button
             onClick={onSignOut}
             className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm text-white/80 hover:bg-white/20 transition-all cursor-pointer"

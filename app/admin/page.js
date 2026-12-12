@@ -34,7 +34,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ShieldCheck } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
@@ -67,7 +67,7 @@ import SuperAdminOtpModal from '@/components/admin/super-admin-otp-modal'
  */
 export default function AdminPage() {
   const router = useRouter()
-  const supabase = createSupabaseBrowserClient()
+  const supabase = useMemo(() => createSupabaseBrowserClient(), [])
 
   // ─── State Management ─────────────────────────────────────────────────────
   /** @state {Object|null} profile - Authenticated staff profile record */
@@ -154,69 +154,46 @@ export default function AdminPage() {
     return res
   }
 
-  // ─── Initial Authorization & Data Ingestion ───────────────────────────────
-  async function loadAll() {
-    console.log('[UI:AdminPage:DATA] Ingesting all administrative domain records')
-    const [p, s, b, c, i, pay, terms, adv, fs, cust] = await Promise.all([
-      adminFetch('/api/pricing').then((r) => r.json()).catch(() => ({})),
-      adminFetch('/api/admin/summary').then((r) => r.json()).catch(() => ({})),
-      adminFetch('/api/bookings').then((r) => r.json()).catch(() => []),
-      adminFetch('/api/coupons').then((r) => r.json()).catch(() => []),
-      adminFetch('/api/images').then((r) => r.json()).catch(() => ({})),
-      adminFetch('/api/payments/config').then((r) => r.json()).catch(() => ({})),
-      adminFetch('/api/booking-terms').then((r) => r.json()).catch(() => ({})),
-      adminFetch('/api/advance-codes').then((r) => (r.ok ? r.json() : [])).catch(() => []),
-      adminFetch('/api/flash-sale').then((r) => r.json()).catch(() => ({})),
-      adminFetch('/api/admin/customers').then((r) => (r.ok ? r.json() : [])).catch(() => []),
-    ])
-
-    setPricing(p)
-    setSummary(s)
-    setBookings(Array.isArray(b) ? b : [])
-    setCoupons(Array.isArray(c) ? c : [])
-    setImages(i)
-    setPayments(pay)
+  // ─── Initial Authorization & Data Ingestion (Single Round-Trip Bootstrap) ─
+  function applyBootstrapPayload(payload, { isInitialLoad = false } = {}) {
+    if (!payload?.profile || !['staff', 'manager', 'super_admin'].includes(payload.profile.role)) {
+      router.push('/')
+      return false
+    }
+    setProfile(payload.profile)
+    if (isInitialLoad && ['water_park', 'canteen'].includes(payload.profile.gate_access)) {
+      setTab('scanner')
+    }
+    setPricing(payload.pricing || {})
+    setSummary(payload.summary || {})
+    setBookings(Array.isArray(payload.bookings) ? payload.bookings : [])
+    setCoupons(Array.isArray(payload.coupons) ? payload.coupons : [])
+    setImages(payload.images || {})
+    setPayments(payload.payments || { upiId: '', upiName: '', qrUrl: '' })
+    const terms = payload.bookingTerms || { version: '', terms: [] }
     setBookingTerms(terms)
     setTermsText((terms.terms || []).join('\n'))
-    setAdvanceCodes(Array.isArray(adv) ? adv : [])
-    if (fs.config) setFlashSale(fs.config)
-    setCustomers(Array.isArray(cust) ? cust : [])
+    setAdvanceCodes(Array.isArray(payload.advanceCodes) ? payload.advanceCodes : [])
+    if (payload.flashSaleConfig) setFlashSale(payload.flashSaleConfig)
+    setCustomers(Array.isArray(payload.customers) ? payload.customers : [])
+    return true
+  }
+
+  async function loadAll({ isInitialLoad = false } = {}) {
+    try {
+      const res = await adminFetch('/api/admin/bootstrap', { cache: 'no-store' })
+      if (!res.ok) return false
+      const payload = await res.json().catch(() => null)
+      return applyBootstrapPayload(payload, { isInitialLoad })
+    } catch (err) {
+      console.error('[UI:AdminPage:BOOTSTRAP_ERROR]', err?.message || err)
+      return false
+    }
   }
 
   useEffect(() => {
-    ;(async () => {
-      console.log('[UI:AdminPage:AUTH] Verifying administrative session')
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-
-      if (!user) {
-        console.warn('[UI:AdminPage:AUTH:WARN] No user session found, redirecting to login')
-        window.location.replace('/login?reason=timeout')
-        return
-      }
-
-      const { data: p } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single()
-
-      if (!p || !['staff', 'manager', 'super_admin'].includes(p.role)) {
-        console.warn('[UI:AdminPage:AUTH:WARN] User lacks admin privileges, redirecting home')
-        router.push('/')
-        return
-      }
-
-      const meRes = await adminFetch('/api/me').then((r) => (r.ok ? r.json() : null)).catch(() => null)
-      const resolvedProfile = meRes?.profile || p
-      console.log('[UI:AdminPage:AUTH:SUCCESS] Authorized as:', resolvedProfile.role, 'gate:', resolvedProfile.gate_access)
-      setProfile(resolvedProfile)
-      if (['water_park', 'canteen'].includes(resolvedProfile.gate_access)) {
-        setTab('scanner')
-      }
-      await loadAll()
-    })()
+    router.prefetch('/')
+    loadAll({ isInitialLoad: true })
 
     // Detect Back/Forward navigation from bfcache
     const handlePageShow = async (event) => {
@@ -230,7 +207,7 @@ export default function AdminPage() {
     }
     window.addEventListener('pageshow', handlePageShow)
     return () => window.removeEventListener('pageshow', handlePageShow)
-  }, [])
+  }, [supabase, router])
 
   // ─── Domain Handlers: Pricing & Rates ─────────────────────────────────────
   async function savePricing() {
@@ -894,13 +871,10 @@ export default function AdminPage() {
       }
     })
 
-    try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
-    } catch {}
-
-    try {
-      await supabase.auth.signOut().catch(() => {})
-    } catch {}
+    await Promise.allSettled([
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }),
+      supabase.auth.signOut(),
+    ])
 
     window.location.replace('/login')
   }

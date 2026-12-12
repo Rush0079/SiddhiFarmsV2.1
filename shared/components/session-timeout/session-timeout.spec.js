@@ -5,7 +5,7 @@
 
 import { test, describe } from 'node:test'
 import assert from 'node:assert'
-import { SessionTimeoutConfig, isSessionExpired } from './session-timeout.model.js'
+import { SessionTimeoutConfig, isSessionExpired, shouldRefreshSiteActivity } from './session-timeout.model.js'
 
 describe('SessionTimeout Model & Expiration Suite', () => {
   test('SessionTimeoutConfig has standard timeout and keys', () => {
@@ -31,5 +31,25 @@ describe('SessionTimeout Model & Expiration Suite', () => {
   test('isSessionExpired returns false for missing or non-positive timestamp', () => {
     assert.strictEqual(isSessionExpired(0), false)
     assert.strictEqual(isSessionExpired(null), false)
+  })
+
+  test('shouldRefreshSiteActivity keeps active admin sessions fresh while browsing public pages without reviving expired ones', () => {
+    const now = 1000000
+    assert.strictEqual(
+      shouldRefreshSiteActivity({ isAdministrative: false, storedLastActive: now - 20000, now }),
+      true
+    )
+    assert.strictEqual(
+      shouldRefreshSiteActivity({ isAdministrative: false, storedLastActive: now - 65000, now }),
+      false
+    )
+    assert.strictEqual(
+      shouldRefreshSiteActivity({ isAdministrative: false, storedLastActive: null, now }),
+      false
+    )
+    assert.strictEqual(
+      shouldRefreshSiteActivity({ isAdministrative: true, storedLastActive: null, now }),
+      true
+    )
   })
 })
