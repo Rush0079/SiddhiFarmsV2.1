@@ -12,6 +12,7 @@ import {
   isValidEmail,
   isValidOtpCode,
   maskEmail,
+  requiresLoginOtp,
 } from '../models/auth.model.js'
 
 describe('Auth Feature Model & Validation Suite', () => {
@@ -20,10 +21,22 @@ describe('Auth Feature Model & Validation Suite', () => {
     assert.strictEqual(AuthStep.OTP, 'otp')
   })
 
-  test('AuthRoles contains admin, super_admin, and staff', () => {
+  test('AuthRoles contains admin, super_admin, manager, staff, and customer', () => {
     assert.strictEqual(AuthRoles.ADMIN, 'admin')
     assert.strictEqual(AuthRoles.SUPER_ADMIN, 'super_admin')
+    assert.strictEqual(AuthRoles.MANAGER, 'manager')
     assert.strictEqual(AuthRoles.STAFF, 'staff')
+    assert.strictEqual(AuthRoles.CUSTOMER, 'customer')
+  })
+
+  test('requiresLoginOtp requires OTP for manager & super_admin, skips OTP for staff & customer', () => {
+    assert.strictEqual(requiresLoginOtp('manager'), true)
+    assert.strictEqual(requiresLoginOtp('super_admin'), true)
+    assert.strictEqual(requiresLoginOtp('MANAGER'), true)
+    assert.strictEqual(requiresLoginOtp('staff'), false)
+    assert.strictEqual(requiresLoginOtp('STAFF'), false)
+    assert.strictEqual(requiresLoginOtp('customer'), false)
+    assert.strictEqual(requiresLoginOtp(''), false)
   })
 
   test('AuthConfig holds accurate security constants', () => {

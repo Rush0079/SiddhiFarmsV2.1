@@ -11,7 +11,20 @@ export const AuthStep = {
 export const AuthRoles = {
   ADMIN: 'admin',
   SUPER_ADMIN: 'super_admin',
+  MANAGER: 'manager',
   STAFF: 'staff',
+  CUSTOMER: 'customer',
+}
+
+/**
+ * Roles that require mandatory 6-digit OTP 2FA on sign-in.
+ * Staff and customers sign in directly with email/password without OTP.
+ * @param {string} role
+ * @returns {boolean}
+ */
+export function requiresLoginOtp(role) {
+  const normalized = String(role || '').trim().toLowerCase()
+  return normalized === AuthRoles.MANAGER || normalized === AuthRoles.SUPER_ADMIN
 }
 
 export const AuthConfig = {

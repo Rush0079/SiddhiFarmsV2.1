@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   ChevronRight,
   Activity,
+  QrCode,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -215,6 +216,26 @@ export default function AdminOverview({
 
       {/* ─── Quick Operations & Insight Cards ───────────────────────────── */}
       <div className={styles.cardsGrid}>
+        {/* Water Park & Canteen QR Scanner Card */}
+        <motion.div
+          whileHover={{ y: -4, scale: 1.01 }}
+          className="stat-card-motion rounded-2xl border border-[#dfe7dc] bg-gradient-to-br from-white to-[#f6fbf7] p-5 shadow-xs"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173d35] text-[#f6bd50] mb-3">
+            <QrCode size={20} />
+          </div>
+          <h4 className="font-serif text-lg font-bold text-[#173d35]">QR Code Scanner</h4>
+          <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+            Scan guest Water Park &amp; Canteen QR passes and check in group headcounts live.
+          </p>
+          <button
+            onClick={() => onSelectTab?.('scanner')}
+            className="mt-4 flex items-center gap-1 text-xs font-bold text-[#173d35] hover:text-[#315d4c] cursor-pointer"
+          >
+            Open QR Scanner <ChevronRight size={14} />
+          </button>
+        </motion.div>
+
         {/* Flash Sales Insight Card */}
         <motion.div
           whileHover={{ y: -4, scale: 1.01 }}

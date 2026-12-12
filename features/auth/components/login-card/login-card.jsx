@@ -43,11 +43,12 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
   const [lockoutSeconds, setLockoutSeconds] = useState(0)
 
   useEffect(() => {
+    router.prefetch(nextUrl.startsWith('/admin') ? nextUrl : '/admin')
     fetch('/api/images')
       .then((r) => r.json())
       .then(setImages)
       .catch(() => {})
-  }, [])
+  }, [router, nextUrl])
 
   // Lockout countdown timer
   useEffect(() => {
@@ -94,8 +95,11 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
       // Reset failed attempts
       setFailedAttempts(0)
 
-      // Request 2FA check & OTP dispatch directly (server verifies role cleanly in 1 round-trip)
-      const otpResult = await AuthService.requestTwoFactorOtp({ email: cleanEmail })
+      // Request 2FA check & OTP dispatch (server verifies role & Bearer JWT in 1 parallel round-trip)
+      const otpResult = await AuthService.requestTwoFactorOtp({
+        email: cleanEmail,
+        accessToken: data?.session?.access_token,
+      })
 
       if (otpResult.success && otpResult.requires2FA) {
         const target = nextUrl.startsWith('/admin') ? nextUrl : '/admin'
@@ -110,6 +114,14 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
 
       if (!otpResult.success) {
         throw new Error(otpResult.error || 'Unable to verify staff account status.')
+      }
+
+      // Staff proceeds directly to Admin Portal / QR Scanner without OTP
+      if (otpResult.role === 'staff') {
+        setRedirecting(true)
+        const target = nextUrl.startsWith('/admin') ? nextUrl : otpResult.redirectTo || '/admin'
+        window.location.replace(target)
+        return
       }
 
       // Non-admin customer proceeds directly - replace history so Back button does not return to login form
@@ -419,7 +431,7 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
 
       {redirecting && (
         <LuxuryOverlayLoader
-          title="Staff 2FA Verified"
+          title={step === 'otp' ? '2FA Verified' : 'Staff Signed In'}
           subtitle="Launching Admin Operations Center..."
           progressMessage="Securing session & loading live resort metrics"
         />

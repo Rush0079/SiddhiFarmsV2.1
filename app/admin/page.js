@@ -42,6 +42,7 @@ import { showSuccess, showError, showAlert, showConfirm, showToast } from '@/lib
 import { LuxuryPageLoader } from '@/components/luxury-loader'
 import { summarizeBookingEmailStatus } from '@/features/bookings'
 import { GateScanner } from '@/features/waterpark-pass'
+import { getPrimaryOwnerId } from '@/features/team-access'
 
 // ─── Admin Domain Components (Component-Based Architecture) ─────────────────
 import AdminHeader from '@/components/admin/admin-header'
@@ -161,7 +162,11 @@ export default function AdminPage() {
       return false
     }
     setProfile(payload.profile)
-    if (isInitialLoad && ['water_park', 'canteen'].includes(payload.profile.gate_access)) {
+    if (
+      isInitialLoad &&
+      (payload.profile.role === 'staff' ||
+        ['water_park', 'canteen'].includes(payload.profile.gate_access))
+    ) {
       setTab('scanner')
     }
     setPricing(payload.pricing || {})
@@ -892,30 +897,33 @@ export default function AdminPage() {
   const canManagePricing = ['manager', 'super_admin'].includes(profile.role)
   const canDelete = ['manager', 'super_admin'].includes(profile.role)
   const canManageRoles = profile.role === 'super_admin'
-  const rootAdminId = customers
-    .filter((u) => u.role === 'super_admin')
-    .reduce(
-      (a, b) => (!a || new Date(b.created_at) < new Date(a.created_at) ? b : a),
-      null
-    )?.id
+  const isStaffOnly = profile.role === 'staff'
+  const rootAdminId = getPrimaryOwnerId(customers)
 
-  const sections = [
-    ['overview', 'Overview'],
-    ['scanner', '🎫 QR Scanner'],
-    ['bookings', 'All Bookings'],
-    ['short_stays', '☀️ Short stays'],
-    ...(canManagePricing
-      ? [
-          ['pricing', 'Pricing & offers'],
-          ['campaigns', '🎁 Holiday sales'],
-          ['sales', '⚡ Flash sales'],
-          ['advance', 'Advance codes'],
-          ['payments', 'Payments'],
-          ['content', 'Images & terms'],
-        ]
-      : []),
-    ...(canManageRoles ? [['customers', 'Admins']] : []),
-  ]
+  const sections = isStaffOnly
+    ? [
+        ['scanner', '🎫 QR Scanner'],
+        ['overview', 'Overview'],
+        ['bookings', 'All Bookings'],
+        ['short_stays', '☀️ Short stays'],
+      ]
+    : [
+        ['overview', 'Overview'],
+        ['scanner', '🎫 QR Scanner'],
+        ['bookings', 'All Bookings'],
+        ['short_stays', '☀️ Short stays'],
+        ...(canManagePricing
+          ? [
+              ['pricing', 'Pricing & offers'],
+              ['campaigns', '🎁 Holiday sales'],
+              ['sales', '⚡ Flash sales'],
+              ['advance', 'Advance codes'],
+              ['payments', 'Payments'],
+              ['content', 'Images & terms'],
+            ]
+          : []),
+        ...(canManageRoles ? [['customers', 'Admins']] : []),
+      ]
 
   return (
     <main className="min-h-screen bg-[#f3f5ef] text-[#173d35]">
@@ -1105,6 +1113,7 @@ export default function AdminPage() {
           <TeamTab
             customers={customers}
             rootAdminId={rootAdminId}
+            currentUserId={profile.id}
             newAdmin={newAdmin}
             setNewAdmin={setNewAdmin}
             creatingAdmin={creatingAdmin}

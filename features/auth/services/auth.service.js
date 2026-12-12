@@ -34,17 +34,22 @@ export class AuthService {
   }
 
   /**
-   * Request 2FA OTP for a verified user
+   * Request 2FA OTP or staff session activation for a verified user
    * @param {Object} payload
    * @param {string} payload.email
-   * @returns {Promise<{ success: boolean, requires2FA?: boolean, maskedEmail?: string, maskedPhone?: string, error?: string }>}
+   * @param {string} [payload.accessToken]
+   * @returns {Promise<{ success: boolean, requires2FA?: boolean, role?: string, redirectTo?: string, maskedEmail?: string, maskedPhone?: string, error?: string }>}
    */
-  static async requestTwoFactorOtp({ email }) {
+  static async requestTwoFactorOtp({ email, accessToken }) {
     try {
       console.log(`[AUTH:SERVICE:OTP_REQUEST] Requesting 2FA OTP for ${email}`)
+      const headers = { 'Content-Type': 'application/json' }
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`
+      }
       const res = await fetch('/api/auth/2fa/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ email: email.trim().toLowerCase() }),
       })
 
@@ -56,6 +61,8 @@ export class AuthService {
       return {
         success: true,
         requires2FA: data.requires2FA,
+        role: data.role,
+        redirectTo: data.redirectTo,
         maskedEmail: data.maskedEmail,
         maskedPhone: data.maskedPhone,
       }

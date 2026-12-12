@@ -3,12 +3,20 @@
 import React from 'react'
 import { Plus, Users, ShieldCheck, Trash2, Loader2 } from 'lucide-react'
 import { TeamManagementDefaults } from './team-management.model'
+import {
+  MAX_SUPER_ADMINS,
+  countSuperAdmins,
+  canAddSecondaryOwner,
+  getCreatableRoles,
+  canManageOwnerRow,
+} from '../../models/team.model'
 import { STAFF_GATE_OPTIONS } from '@/features/waterpark-pass'
 import styles from './team-management.module.css'
 
 export default function TeamManagement({
   customers = [],
   rootAdminId,
+  currentUserId,
   newAdmin = { name: '', email: '', password: '', role: 'staff', gateAccess: 'all' },
   setNewAdmin,
   creatingAdmin = false,
@@ -18,17 +26,40 @@ export default function TeamManagement({
   onRemoveRole,
   onDeleteUser,
 }) {
+  const ownerCount = countSuperAdmins(customers)
+  const secondarySlotOpen = canAddSecondaryOwner(customers)
+  const creatableRoles = getCreatableRoles(customers)
+  const selectedRole = creatableRoles.some((opt) => opt.value === newAdmin.role)
+    ? newAdmin.role
+    : 'staff'
+  const isAddingOwner = selectedRole === 'super_admin'
+
   return (
     <div className={styles.teamContainer}>
-      {/* ─── Add Staff or Manager Form ──────────────────────────────────── */}
+      {/* ─── Add Staff, Manager or Secondary Owner Form ─────────────────── */}
       <section className={styles.cardSection}>
-        <div className="flex items-center gap-2">
-          <Plus size={18} className="text-[#173d35]" />
-          <p className="eyebrow">{TeamManagementDefaults.SUBTITLE}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Plus size={18} className="text-[#173d35]" />
+            <p className="eyebrow">{TeamManagementDefaults.SUBTITLE}</p>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+              secondarySlotOpen
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                : 'bg-purple-50 text-purple-800 border border-purple-200'
+            }`}
+          >
+            {secondarySlotOpen
+              ? `Owner Slot Available (${ownerCount}/${MAX_SUPER_ADMINS} Admins)`
+              : `Admin Limit Reached (${ownerCount}/${MAX_SUPER_ADMINS} Owners Active)`}
+          </span>
         </div>
         <h2 className="mt-2 font-serif text-2xl text-[#173d35]">{TeamManagementDefaults.CREATE_FORM_TITLE}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Provision authenticated accounts for resort staff or managers. The primary Super Admin account is exclusive.
+          {secondarySlotOpen
+            ? 'Provision Staff (direct password login), Manager (OTP 2FA login), or up to 1 Secondary Owner under Add Team Member.'
+            : 'Provision Staff (direct password login) or Manager (OTP 2FA login). Maximum of 2 Admin owners reached — Admin role removed from dropdown.'}
         </p>
 
         <form onSubmit={onInitiateUser} className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
@@ -72,21 +103,32 @@ export default function TeamManagement({
           <label className="text-xs font-semibold text-slate-700">
             Role *
             <select
-              value={newAdmin.role}
-              onChange={(e) => setNewAdmin({ ...newAdmin, role: e.target.value })}
+              value={selectedRole}
+              onChange={(e) => {
+                const nextRole = e.target.value
+                setNewAdmin({
+                  ...newAdmin,
+                  role: nextRole,
+                  gateAccess: nextRole === 'super_admin' ? 'all' : newAdmin.gateAccess || 'all',
+                })
+              }}
               className="mt-1.5 w-full rounded-xl border border-[#dfe7dc] bg-[#fbfdf9] px-3 py-2 text-sm text-[#173d35] outline-none"
             >
-              <option value="staff">Staff (Bookings &amp; Gate)</option>
-              <option value="manager">Manager (Pricing &amp; Gate)</option>
+              {creatableRoles.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </label>
 
           <label className="text-xs font-semibold text-slate-700">
             Gate / Station *
             <select
-              value={newAdmin.gateAccess || 'all'}
+              disabled={isAddingOwner}
+              value={isAddingOwner ? 'all' : newAdmin.gateAccess || 'all'}
               onChange={(e) => setNewAdmin({ ...newAdmin, gateAccess: e.target.value })}
-              className="mt-1.5 w-full rounded-xl border border-[#dfe7dc] bg-[#fbfdf9] px-3 py-2 text-sm text-[#173d35] outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#dfe7dc] bg-[#fbfdf9] px-3 py-2 text-sm text-[#173d35] outline-none disabled:opacity-60"
             >
               {STAFF_GATE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -146,6 +188,11 @@ export default function TeamManagement({
               {customers.map((user) => {
                 const isRoot = user.id === rootAdminId
                 const isSuperAdmin = user.role === 'super_admin'
+                const canManageThisRow = canManageOwnerRow({
+                  targetUser: user,
+                  currentUserId,
+                  rootAdminId,
+                })
 
                 return (
                   <tr
@@ -164,8 +211,15 @@ export default function TeamManagement({
                     <td className="py-3 text-slate-500">{user.phone || '—'}</td>
                     <td className="py-3">
                       {isSuperAdmin ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#173d35] bg-[#eef4ec] px-2.5 py-1 rounded-lg">
-                          <ShieldCheck size={13} className="text-[#315d4c]" /> Super Admin (Owner)
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg ${
+                            isRoot
+                              ? 'text-[#173d35] bg-[#eef4ec]'
+                              : 'text-purple-800 bg-purple-50 border border-purple-200'
+                          }`}
+                        >
+                          <ShieldCheck size={13} className={isRoot ? 'text-[#315d4c]' : 'text-purple-700'} />{' '}
+                          {isRoot ? 'Primary Owner (Super Admin)' : 'Secondary Owner (Admin)'}
                         </span>
                       ) : (
                         <div className="flex flex-wrap items-center gap-2">
@@ -196,12 +250,20 @@ export default function TeamManagement({
                       )}
                     </td>
                     <td className="py-3 text-right">
-                      {isRoot || isSuperAdmin ? (
+                      {isRoot || (isSuperAdmin && !canManageThisRow) ? (
                         <span
-                          className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-1 rounded-md"
-                          title="The primary super admin account cannot be modified"
+                          className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md ${
+                            isRoot
+                              ? 'text-amber-700 bg-amber-50'
+                              : 'text-purple-700 bg-purple-50'
+                          }`}
+                          title={
+                            isRoot
+                              ? 'The primary super admin account cannot be modified'
+                              : 'Only the Primary Owner can manage the Secondary Owner account'
+                          }
                         >
-                          <ShieldCheck size={13} /> Primary Owner
+                          <ShieldCheck size={13} /> {isRoot ? 'Primary Owner' : 'Secondary Owner'}
                         </span>
                       ) : (
                         <div className="inline-flex items-center gap-1.5">

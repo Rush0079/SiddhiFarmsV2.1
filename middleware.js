@@ -96,6 +96,17 @@ export async function middleware(request) {
     return createRedirect(url)
   }
 
+  // Managers and Super Admins MUST have an OTP-verified session; only Staff may sign in without OTP
+  const requiresOtpVerified = role === 'manager' || role === 'super_admin'
+  if (requiresOtpVerified && sessionValid.otpVerified === false) {
+    console.warn(`[MIDDLEWARE:OTP_REQUIRED] Role ${role} attempted access with password-only session`)
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    url.searchParams.set('next', pathname)
+    url.searchParams.set('reason', '2fa_required')
+    return createRedirect(url)
+  }
+
   return response
 }
 
