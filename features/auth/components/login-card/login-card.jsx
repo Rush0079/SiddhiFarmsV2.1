@@ -19,6 +19,7 @@ import { siteImage } from '@/lib/siteImages'
 import { executeRecaptcha } from '@/lib/recaptcha-client'
 import { LuxuryOverlayLoader } from '@/components/luxury-loader'
 import { AuthService } from '../../services/auth.service'
+import { validateLoginInput } from './login-card.model'
 import { SessionTimeoutConfig } from '@/shared/components/session-timeout/session-timeout.model'
 import styles from './login-card.module.css'
 
