@@ -30,8 +30,6 @@ import { getGateAccessLabel } from '@/features/waterpark-pass'
  * @returns {JSX.Element}
  */
 export default function AdminHeader({ profile, onSignOut }) {
-  console.log('[UI:AdminHeader:RENDER] Mounting header for role:', profile?.role)
-
   return (
     <header className="border-b border-[#dbe4d7] bg-[#173d35] text-white">
       <div className="container flex min-h-20 items-center justify-between">

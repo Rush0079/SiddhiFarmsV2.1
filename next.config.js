@@ -11,6 +11,9 @@ const nextConfig = {
   },
   // Keep server-only mail/report packages out of browser bundles.
   serverExternalPackages: ['exceljs', 'nodemailer'],
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'framer-motion', 'recharts'],
+  },
   webpack(config, { dev }) {
     if (dev) {
       // Reduce CPU/memory from file watching

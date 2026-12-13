@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { MessageSquare, X, Send, Sparkles, Bot, User, Phone, MapPin, Calendar, Loader2, ArrowRight } from 'lucide-react'
+import { formatConciergeHtml, shouldHideConcierge } from '@/shared/utils/concierge-format'
 
 const SUGGESTED_QUESTIONS = [
   '💵 What are the villa and room rates?',
@@ -80,20 +81,13 @@ export default function AiConcierge() {
     }
   }
 
-  const formatText = (content) => {
-    // Simple markdown-to-html formatter for bold, bullets and linebreaks
-    const formatted = content
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<strong>$1</strong>')
-      .replace(/•\s/g, '• ')
-      .replace(/\n/g, '<br />')
-
-    return <div dangerouslySetInnerHTML={{ __html: formatted }} />
-  }
+  const formatText = (content) => (
+    <div dangerouslySetInnerHTML={{ __html: formatConciergeHtml(content) }} />
+  )
 
   const isDetailsPage = pathname?.startsWith('/details')
 
-  if (pathname === '/login' || pathname?.startsWith('/jarvis')) return null
+  if (shouldHideConcierge(pathname)) return null
 
   return (
     <>

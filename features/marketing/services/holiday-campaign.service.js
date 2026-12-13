@@ -7,7 +7,7 @@
  */
 
 import crypto from 'crypto'
-import nodemailer from 'nodemailer'
+import { getPooledGmailTransporter } from '../../../lib/mailer.js'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import {
   HOLIDAY_CAMPAIGNS,
@@ -39,10 +39,7 @@ function escapeHtml(value = '') {
 }
 
 function getMailTransporter() {
-  const user = process.env.GMAIL_USER?.trim()
-  const appPassword = (process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_PASSWORD)?.trim()
-  if (!user || !appPassword) return null
-  return nodemailer.createTransport({ service: 'gmail', auth: { user, pass: appPassword } })
+  return getPooledGmailTransporter()
 }
 
 /**

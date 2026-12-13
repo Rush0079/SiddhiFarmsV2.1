@@ -95,3 +95,9 @@ DOCUMENTATION*
 *.adoc
 *_local.md
 *_local.adoc
+
+# Local build verification, audits, and agent scratch outputs
+/.next-verification/
+features/*/agentic_audits/
+.project-meta/
+agentic-studio/

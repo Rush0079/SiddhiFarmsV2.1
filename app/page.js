@@ -43,9 +43,11 @@ import ExperiencesGrid from '@/components/customer/experiences-grid'
 import StayCards from '@/components/customer/stay-cards'
 import FlashSaleShowcase from '@/components/customer/flash-sale-showcase'
 import AdventureSection from '@/components/customer/adventure-section'
+import dynamic from 'next/dynamic'
 import GallerySection from '@/components/customer/gallery-section'
 import Footer from '@/components/customer/footer'
-import BookingForm from '@/components/customer/booking-form'
+
+const BookingForm = dynamic(() => import('@/components/customer/booking-form'), { ssr: false })
 
 /**
  * HomePage — Root Customer Experience Component

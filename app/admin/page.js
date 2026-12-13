@@ -40,25 +40,37 @@ import { ShieldCheck } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { showSuccess, showError, showAlert, showConfirm, showToast } from '@/lib/swal'
 import { LuxuryPageLoader } from '@/components/luxury-loader'
-import { summarizeBookingEmailStatus, canRoleManipulateBookings } from '@/features/bookings'
-import { GateScanner } from '@/features/waterpark-pass'
-import { getPrimaryOwnerId } from '@/features/team-access'
+import nextDynamic from 'next/dynamic'
+import { summarizeBookingEmailStatus } from '@/features/bookings/models/booking.model'
+import { canRoleManipulateBookings } from '@/features/bookings/components/bookings-table/bookings-table.model'
+import { getPrimaryOwnerId } from '@/features/team-access/models/team.model'
 
-// ─── Admin Domain Components (Component-Based Architecture) ─────────────────
+// ─── Admin Domain Components (Code-Split per Tab/Modal) ───────────────────
 import AdminHeader from '@/components/admin/admin-header'
 import AdminStatsCards from '@/components/admin/admin-stats-cards'
-import OverviewTab from '@/components/admin/overview-tab'
-import BookingsTab from '@/components/admin/bookings-tab'
-import ShortStaysTab from '@/components/admin/short-stays-tab'
-import PricingTab from '@/components/admin/pricing-tab'
-import CampaignsTab from '@/components/admin/campaigns-tab'
-import FlashSaleTab from '@/components/admin/flash-sale-tab'
-import AdvanceCodesTab from '@/components/admin/advance-codes-tab'
-import PaymentsTab from '@/components/admin/payments-tab'
-import ContentTab from '@/components/admin/content-tab'
-import TeamTab from '@/components/admin/team-tab'
-import TimeEditorModal from '@/components/admin/time-editor-modal'
-import SuperAdminOtpModal from '@/components/admin/super-admin-otp-modal'
+
+const TabFallback = () => (
+  <div className="rounded-3xl border border-[#1a2e22]/10 bg-white/70 p-8 text-sm text-[#1a2e22]/60 animate-pulse">
+    Loading panel…
+  </div>
+)
+
+const GateScanner = nextDynamic(
+  () => import('@/features/waterpark-pass').then((mod) => mod.GateScanner),
+  { ssr: false, loading: TabFallback }
+)
+const OverviewTab = nextDynamic(() => import('@/components/admin/overview-tab'), { ssr: false, loading: TabFallback })
+const BookingsTab = nextDynamic(() => import('@/components/admin/bookings-tab'), { ssr: false, loading: TabFallback })
+const ShortStaysTab = nextDynamic(() => import('@/components/admin/short-stays-tab'), { ssr: false, loading: TabFallback })
+const PricingTab = nextDynamic(() => import('@/components/admin/pricing-tab'), { ssr: false, loading: TabFallback })
+const CampaignsTab = nextDynamic(() => import('@/components/admin/campaigns-tab'), { ssr: false, loading: TabFallback })
+const FlashSaleTab = nextDynamic(() => import('@/components/admin/flash-sale-tab'), { ssr: false, loading: TabFallback })
+const AdvanceCodesTab = nextDynamic(() => import('@/components/admin/advance-codes-tab'), { ssr: false, loading: TabFallback })
+const PaymentsTab = nextDynamic(() => import('@/components/admin/payments-tab'), { ssr: false, loading: TabFallback })
+const ContentTab = nextDynamic(() => import('@/components/admin/content-tab'), { ssr: false, loading: TabFallback })
+const TeamTab = nextDynamic(() => import('@/components/admin/team-tab'), { ssr: false, loading: TabFallback })
+const TimeEditorModal = nextDynamic(() => import('@/components/admin/time-editor-modal'), { ssr: false })
+const SuperAdminOtpModal = nextDynamic(() => import('@/components/admin/super-admin-otp-modal'), { ssr: false })
 
 /**
  * AdminPage — Central Operations Desk Orchestrator

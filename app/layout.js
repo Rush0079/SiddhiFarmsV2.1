@@ -1,6 +1,8 @@
 import './globals.css'
-import AiConcierge from '@/components/ai-concierge'
+import dynamic from 'next/dynamic'
 import SessionTimeout from '@/components/session-timeout'
+
+const AiConcierge = dynamic(() => import('@/components/ai-concierge'))
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://siddhifarms.com'
 
