@@ -254,7 +254,7 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
                 <p className="eyebrow">Siddhi Farms Resort and Water Park</p>
                 <h2 className="mt-2 font-serif text-3xl sm:text-4xl text-[#173d35]">Sign in</h2>
                 <p className="mt-3 text-sm leading-6 text-slate-500">
-                  Please enter your account details to access your account.
+                  Sign in with your account details. Staff open the QR Scanner portal directly; Managers and Owners verify via OTP.
                 </p>
               </div>
 

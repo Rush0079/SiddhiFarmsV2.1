@@ -793,6 +793,10 @@ export default function AdminPage() {
     if (res.ok) {
       showToast(`Role updated to ${role}`)
       loadAll()
+    } else {
+      if (res.status === 401 || res.status === 403) return
+      const d = await res.json().catch(() => ({}))
+      showError('Role Update Failed', d.error || 'Could not update team member role')
     }
   }
 

@@ -3,9 +3,9 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowUpRight, Clock, LogOut, Menu, User, Waves, X, Zap } from 'lucide-react'
+import { ArrowUpRight, Clock, LogOut, Menu, QrCode, ShieldCheck, User, Waves, X, Zap } from 'lucide-react'
 import SiddhiLogo from '@/components/siddhi-logo'
-import { getNavLinks, isStaffRole } from './navbar.model'
+import { getNavLinks, getPortalLinkMeta, isStaffRole } from './navbar.model'
 import styles from './navbar.module.css'
 
 export default function Navbar({
@@ -20,6 +20,7 @@ export default function Navbar({
   const [menuOpen, setMenuOpen] = useState(false)
   const navLinks = getNavLinks()
   const isStaff = profile && isStaffRole(profile.role)
+  const portalMeta = getPortalLinkMeta(profile?.role)
 
   return (
     <header className={styles.navbarHeader}>
@@ -94,21 +95,22 @@ export default function Navbar({
                 {label}
               </motion.a>
             ))}
-            {isStaff && (
-              <Link
-                href="/admin"
-                prefetch
-                className="rounded-full px-3 py-1.5 text-[#f6bd50] font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#f6bd50]/15 hover:text-white whitespace-nowrap"
-              >
-                Admin
-              </Link>
-            )}
           </div>
 
           {/* Desktop Auth Controls & CTAs */}
           <div className="hidden items-center gap-2 xl:flex">
             {user ? (
               <>
+                {portalMeta && (
+                  <Link
+                    href={portalMeta.href}
+                    prefetch
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#f6bd50]/70 bg-[#f6bd50] px-3.5 py-1.5 text-xs font-bold text-[#173d35] shadow-md hover:bg-[#ffd075] transition-all whitespace-nowrap"
+                  >
+                    {profile?.role === 'staff' ? <QrCode size={13} /> : <ShieldCheck size={13} />}
+                    {portalMeta.label}
+                  </Link>
+                )}
                 <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white max-w-[140px] truncate"><User size={13} className="shrink-0" /> <span className="truncate">{profile?.full_name || user.email}</span></span>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
@@ -126,7 +128,7 @@ export default function Navbar({
                 href="/login"
                 className="rounded-full border border-white/25 px-3.5 py-1.5 text-xs text-white/85 hover:bg-white/10 hover:border-white/40 transition-all shadow-xs whitespace-nowrap"
               >
-                Sign in
+                Staff / Sign in
               </motion.a>
             )}
             <motion.button
@@ -173,7 +175,11 @@ export default function Navbar({
                 <a href="#experiences" onClick={() => setMenuOpen(false)} className="hover:text-[#f6bd50] transition">Experiences</a>
                 <a href="#story" onClick={() => setMenuOpen(false)} className="hover:text-[#f6bd50] transition">Our story</a>
                 <a href="#contact" onClick={() => setMenuOpen(false)} className="hover:text-[#f6bd50] transition">Contact</a>
-                {isStaff ? <Link href="/admin" prefetch onClick={() => setMenuOpen(false)} className="text-[#f6bd50]">Admin dashboard</Link> : null}
+                {portalMeta ? (
+                  <Link href={portalMeta.href} prefetch onClick={() => setMenuOpen(false)} className="text-[#f6bd50] font-semibold">
+                    {profile?.role === 'staff' ? 'Staff Portal (QR Scanner)' : 'Admin dashboard'}
+                  </Link>
+                ) : null}
                 <div className="border-t border-white/15 pt-4 mt-2 flex flex-col gap-3">
                   {user ? (
                     <button onClick={onSignOut} className="text-left text-sm text-white/70 cursor-pointer">Sign out</button>
