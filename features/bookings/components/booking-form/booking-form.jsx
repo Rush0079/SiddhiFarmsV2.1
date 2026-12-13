@@ -7,7 +7,7 @@ import { PaymentService } from '@/features/payments'
 import BookingTerms from '@/components/booking-terms'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { WaterParkQrPassCard } from '@/features/waterpark-pass'
-import { executeRecaptcha } from '@/lib/recaptcha-client'
+import { executeRecaptcha, preloadRecaptcha } from '@/lib/recaptcha-client'
 import { LuxuryOverlayLoader } from '@/shared/components/luxury-loader/luxury-loader'
 import { SERVICE_KEYS, formatTime12h, calculateHoursDuration } from '@/lib/helpers/formatting'
 import {
@@ -132,25 +132,9 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
     })
   }, [isWaterParkMode])
 
-  // ─── Load Coupons on Mount ──────────────────────────────────────────────
+  // ─── Preload reCAPTCHA & Payment Config on Mount ────────────────────────
   useEffect(() => {
-    async function loadCoupons() {
-      try {
-        console.log('[UI:BookingPanel:COUPONS] Loading available coupons...')
-        const res = await fetch('/api/coupons')
-        if (res.ok) {
-          const coupons = await res.json()
-          setAllCoupons(Array.isArray(coupons) ? coupons : [])
-          console.log('[UI:BookingPanel:COUPONS] Loaded', (coupons || []).length, 'coupons [OK]')
-        } else {
-          setAllCoupons([])
-        }
-      } catch (err) {
-        setAllCoupons([])
-        console.error('[UI:BookingPanel:COUPONS] Failed to load coupons [ERROR]', err.message)
-      }
-    }
-    loadCoupons()
+    preloadRecaptcha()
     PaymentService.getConfig()
       .then((res) => {
         if (res.success && res.config) setPaymentConfig(res.config)

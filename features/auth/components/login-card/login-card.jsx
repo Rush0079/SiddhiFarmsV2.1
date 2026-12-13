@@ -14,9 +14,7 @@ import {
   RefreshCw,
   KeyRound,
 } from 'lucide-react'
-import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { siteImage } from '@/lib/siteImages'
-import { executeRecaptcha } from '@/lib/recaptcha-client'
 import { LuxuryOverlayLoader } from '@/components/luxury-loader'
 import { AuthService } from '../../services/auth.service'
 import { validateLoginInput } from './login-card.model'
@@ -82,48 +80,36 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
     setError('')
     setLoading(true)
     try {
-      // Execute reCAPTCHA v3 bot analysis
-      await executeRecaptcha('login_submit').catch(() => null)
-
       const cleanEmail = email.trim().toLowerCase()
-      const supabase = createSupabaseBrowserClient()
-      const { data, error: err } = await supabase.auth.signInWithPassword({
+      const loginResult = await AuthService.signInWithCredentials({
         email: cleanEmail,
         password,
       })
-      if (err) throw err
+      if (!loginResult.success) {
+        throw new Error(loginResult.error || 'Unable to sign in. Please try again.')
+      }
 
       // Reset failed attempts
       setFailedAttempts(0)
 
-      // Request 2FA check & OTP dispatch (server verifies role & Bearer JWT in 1 parallel round-trip)
-      const otpResult = await AuthService.requestTwoFactorOtp({
-        email: cleanEmail,
-        accessToken: data?.session?.access_token,
-      })
-
-      if (otpResult.success && otpResult.requires2FA) {
+      if (loginResult.requires2FA) {
         const target = nextUrl.startsWith('/admin') ? nextUrl : '/admin'
         router.prefetch(target)
-        setMaskedEmail(otpResult.maskedEmail || cleanEmail)
-        setMaskedPhone(otpResult.maskedPhone || '')
+        setMaskedEmail(loginResult.maskedEmail || cleanEmail)
+        setMaskedPhone(loginResult.maskedPhone || '')
         setResendCooldown(45)
         setStep('otp')
         setLoading(false)
         return
       }
 
-      if (!otpResult.success) {
-        throw new Error(otpResult.error || 'Unable to verify staff account status.')
-      }
-
       // Staff proceeds directly to Admin Portal / QR Scanner without OTP or session timeout
-      if (otpResult.role === 'staff') {
+      if (loginResult.role === 'staff') {
         try {
           localStorage.removeItem(SessionTimeoutConfig.STORAGE_KEY)
         } catch {}
         setRedirecting(true)
-        const target = nextUrl.startsWith('/admin') ? nextUrl : otpResult.redirectTo || '/admin'
+        const target = nextUrl.startsWith('/admin') ? nextUrl : loginResult.redirectTo || '/admin'
         window.location.replace(target)
         return
       }

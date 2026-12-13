@@ -149,10 +149,10 @@ export default function HomePage() {
     }
   }
 
-  // ─── Pricing, Images & Flash Sale Ingestion (Single Round-Trip Bootstrap) ──
+  // ─── Pricing, Images & Flash Sale Ingestion (Edge-Cached Single Round-Trip) ──
   useEffect(() => {
     let active = true
-    fetch(`/api/home-bootstrap?t=${Date.now()}`, { cache: 'no-store' })
+    fetch('/api/home-bootstrap')
       .then((res) => (res.ok ? res.json() : Promise.reject('Failed to load home bootstrap')))
       .then((data) => {
         if (!active) return

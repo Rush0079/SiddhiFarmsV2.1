@@ -89,6 +89,7 @@ import {
   handleRequestAuthOtp,
   handleCreateUser,
   handleAuthMe,
+  handleAuthLogin,
   handleAuth2FaSend,
   handleAuth2FaVerify,
   handleAuthLogout,
@@ -312,7 +313,10 @@ export async function POST(request, { params }) {
       return handlePostFlashSale(admin, body, request)
     }
 
-    // 17. POST /api/auth/2fa/send
+    // 17. POST /api/auth/login & /api/auth/2fa/send
+    if (path[0] === 'auth' && path[1] === 'login') {
+      return handleAuthLogin(admin, body, request)
+    }
     if (path[0] === 'auth' && path[1] === '2fa' && path[2] === 'send') {
       return handleAuth2FaSend(admin, body, request)
     }

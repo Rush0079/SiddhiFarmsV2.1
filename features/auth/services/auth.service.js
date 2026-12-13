@@ -7,6 +7,39 @@ import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 
 export class AuthService {
   /**
+   * Authenticates email/password and runs role/OTP or staff-session issuance in 1 round trip.
+   * @param {{ email: string, password: string }} credentials
+   */
+  static async signInWithCredentials({ email, password }) {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        return { success: false, error: data.error || 'Invalid login credentials' }
+      }
+      return {
+        success: true,
+        requires2FA: data.requires2FA,
+        role: data.role,
+        redirectTo: data.redirectTo,
+        maskedEmail: data.maskedEmail,
+        maskedPhone: data.maskedPhone,
+      }
+    } catch (err) {
+      console.error('[AUTH:SERVICE:LOGIN_FAIL]', err)
+      return { success: false, error: 'Network connection issue. Please try again.' }
+    }
+  }
+
+  /**
    * Verify email and password via Supabase Auth
    * @param {Object} credentials
    * @param {string} credentials.email

@@ -12,7 +12,7 @@ import { formatPendingBookingSummary } from '@/features/bookings/components/book
 import BookingTerms from '@/components/booking-terms'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { WaterParkQrPassCard } from '@/features/waterpark-pass'
-import { executeRecaptcha } from '@/lib/recaptcha-client'
+import { executeRecaptcha, preloadRecaptcha } from '@/lib/recaptcha-client'
 import SiddhiLogo from '@/components/siddhi-logo'
 
 const DETAILS = {
@@ -313,23 +313,9 @@ function BookingModal({ slug, config, pricing, user, paymentConfig, onClose }) {
     : null
   const advancePending = advanceDeposit !== null ? Math.max(0, estimate - advanceDeposit) : 0
 
-  // Load all coupons once
+  // Preload reCAPTCHA non-blocking (coupons validate on demand via /api/coupons/validate)
   useEffect(() => {
-    async function loadCoupons() {
-      try {
-        const res = await fetch('/api/coupons')
-        if (res.ok) {
-          const coupons = await res.json()
-          setAllCoupons(Array.isArray(coupons) ? coupons : [])
-        } else {
-          setAllCoupons([])
-        }
-      } catch (err) {
-        setAllCoupons([])
-        console.error('Error loading coupons:', err)
-      }
-    }
-    loadCoupons()
+    preloadRecaptcha()
   }, [])
 
   // Re-validate coupon whenever subtotal changes (dates or guests change)
