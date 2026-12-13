@@ -20,6 +20,27 @@ export const StatusBadgeStyles = {
 }
 
 /**
+ * Only Managers and Super Admins (Owners) may modify, confirm, mark paid,
+ * change timings, or delete bookings. Staff accounts have read-only booking access.
+ * @param {string} role
+ * @returns {boolean}
+ */
+export function canRoleManipulateBookings(role) {
+  const normalized = String(role || '').trim().toLowerCase()
+  return normalized === 'manager' || normalized === 'super_admin'
+}
+
+/**
+ * Returns tailwind classes for a read-only booking status pill.
+ * @param {string} status
+ * @returns {string}
+ */
+export function getBookingStatusBadgeClass(status) {
+  const normalized = String(status || 'pending').trim().toLowerCase()
+  return StatusBadgeStyles[normalized] || 'bg-slate-100 text-slate-700 border-slate-300'
+}
+
+/**
  * Filters bookings by query and status
  * @param {Array} bookings
  * @param {string} query

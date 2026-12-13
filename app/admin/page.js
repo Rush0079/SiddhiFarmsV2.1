@@ -40,7 +40,7 @@ import { ShieldCheck } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { showSuccess, showError, showAlert, showConfirm, showToast } from '@/lib/swal'
 import { LuxuryPageLoader } from '@/components/luxury-loader'
-import { summarizeBookingEmailStatus } from '@/features/bookings'
+import { summarizeBookingEmailStatus, canRoleManipulateBookings } from '@/features/bookings'
 import { GateScanner } from '@/features/waterpark-pass'
 import { getPrimaryOwnerId } from '@/features/team-access'
 
@@ -899,7 +899,8 @@ export default function AdminPage() {
   }
 
   const canManagePricing = ['manager', 'super_admin'].includes(profile.role)
-  const canDelete = ['manager', 'super_admin'].includes(profile.role)
+  const canManageBookings = canRoleManipulateBookings(profile.role)
+  const canDelete = canManageBookings
   const canManageRoles = profile.role === 'super_admin'
   const isStaffOnly = profile.role === 'staff'
   const rootAdminId = getPrimaryOwnerId(customers)
@@ -993,6 +994,7 @@ export default function AdminPage() {
         {tab === 'bookings' && (
           <BookingsTab
             bookings={bookings}
+            canManageBookings={canManageBookings}
             canDelete={canDelete}
             onUpdateTime={setTimeEditor}
             onMarkPaid={markPaid}
@@ -1013,6 +1015,7 @@ export default function AdminPage() {
             setPricing={setPricing}
             bookings={bookings}
             canManagePricing={canManagePricing}
+            canManageBookings={canManageBookings}
             canDelete={canDelete}
             saved={saved}
             onSave={savePricing}
@@ -1130,13 +1133,15 @@ export default function AdminPage() {
         )}
 
         {/* ─── Modals ────────────────────────────────────────────────────── */}
-        {/* Time Editor Modal */}
-        <TimeEditorModal
-          timeEditor={timeEditor}
-          setTimeEditor={setTimeEditor}
-          onSave={saveBookingTimes}
-          saving={savingTimes}
-        />
+        {/* Time Editor Modal (Managers & Owners only) */}
+        {canManageBookings && (
+          <TimeEditorModal
+            timeEditor={timeEditor}
+            setTimeEditor={setTimeEditor}
+            onSave={saveBookingTimes}
+            saving={savingTimes}
+          />
+        )}
 
         {/* Super Admin 2FA OTP Modal */}
         <SuperAdminOtpModal

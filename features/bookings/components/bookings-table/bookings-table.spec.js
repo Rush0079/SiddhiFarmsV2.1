@@ -5,7 +5,13 @@
 
 import { test, describe } from 'node:test'
 import assert from 'node:assert'
-import { BookingsFilterStatus, StatusBadgeStyles, filterBookings } from './bookings-table.model.js'
+import {
+  BookingsFilterStatus,
+  StatusBadgeStyles,
+  filterBookings,
+  canRoleManipulateBookings,
+  getBookingStatusBadgeClass,
+} from './bookings-table.model.js'
 
 describe('BookingsTable Component Suite', () => {
   const sampleBookings = [
@@ -13,6 +19,20 @@ describe('BookingsTable Component Suite', () => {
     { id: 'SF-102', name: 'Neha Sharma', phone: '9123456789', service: '2 BHK Villa', status: 'pending' },
     { id: 'SF-103', name: 'Vikram Joshi', phone: '9988776655', service: '4 BHK Villa', status: 'cancelled' },
   ]
+
+  test('canRoleManipulateBookings allows manager & super_admin only (view-only for staff)', () => {
+    assert.strictEqual(canRoleManipulateBookings('staff'), false)
+    assert.strictEqual(canRoleManipulateBookings('STAFF'), false)
+    assert.strictEqual(canRoleManipulateBookings('customer'), false)
+    assert.strictEqual(canRoleManipulateBookings(''), false)
+    assert.strictEqual(canRoleManipulateBookings('manager'), true)
+    assert.strictEqual(canRoleManipulateBookings('super_admin'), true)
+  })
+
+  test('getBookingStatusBadgeClass resolves status styles cleanly with fallback', () => {
+    assert.ok(getBookingStatusBadgeClass('confirmed').includes('emerald'))
+    assert.ok(getBookingStatusBadgeClass('unknown').includes('slate'))
+  })
 
   test('filterBookings filters by query across name, phone, id, service', () => {
     const byName = filterBookings(sampleBookings, 'Rajesh')

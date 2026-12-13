@@ -1,9 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Check, Save, Share2, FileText, Trash2 } from 'lucide-react'
+import { Check, Save, Share2, Trash2, Eye } from 'lucide-react'
 import { getWhatsAppShareUrl } from '@/lib/whatsapp'
 import { formatTime12h } from '@/lib/helpers/formatting'
+import { getBookingStatusBadgeClass } from '@/features/bookings/components/bookings-table/bookings-table.model'
 import { ShortStayDefaults, ShortStayRooms } from './short-stays-panel.model'
 import styles from './short-stays-panel.module.css'
 
@@ -12,6 +13,7 @@ export default function ShortStaysPanel({
   setPricing,
   bookings = [],
   canManagePricing = false,
+  canManageBookings = false,
   canDelete = false,
   saved = false,
   onSave,
@@ -19,6 +21,7 @@ export default function ShortStaysPanel({
   onUpdateStatus,
   onDelete,
 }) {
+  const showDeleteCol = canManageBookings && canDelete
   const shortStayBookings = bookings.filter(
     (b) =>
       b.stay_type === 'short_stay' ||
@@ -86,9 +89,16 @@ export default function ShortStaysPanel({
 
       {/* ─── Short Stay Bookings Ledger ─────────────────────────────────── */}
       <section className={styles.rateCard}>
-        <div className="border-b border-[#eef2eb] pb-4">
-          <p className="eyebrow text-[#315d4c]">Live Schedule</p>
-          <h2 className="mt-1 font-serif text-2xl text-[#173d35]">Day-Use Reservations</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eef2eb] pb-4">
+          <div>
+            <p className="eyebrow text-[#315d4c]">Live Schedule</p>
+            <h2 className="mt-1 font-serif text-2xl text-[#173d35]">Day-Use Reservations</h2>
+          </div>
+          {!canManageBookings && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+              <Eye size={11} /> View-Only Access
+            </span>
+          )}
         </div>
 
         <div className="mt-5 overflow-x-auto">
@@ -101,8 +111,8 @@ export default function ShortStaysPanel({
                 <th className="pb-3 font-semibold">Slot Hours</th>
                 <th className="pb-3 font-semibold">Amount</th>
                 <th className="pb-3 font-semibold">Payment</th>
-                <th className="pb-3 font-semibold">Actions</th>
-                {canDelete && <th className="pb-3 font-semibold text-right">Delete</th>}
+                <th className="pb-3 font-semibold">{canManageBookings ? 'Actions' : 'Status'}</th>
+                {showDeleteCol && <th className="pb-3 font-semibold text-right">Delete</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#eef2eb]">
@@ -126,37 +136,49 @@ export default function ShortStaysPanel({
                       <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
                         Paid ✓
                       </span>
-                    ) : (
+                    ) : canManageBookings && onMarkPaid ? (
                       <button
                         onClick={() => onMarkPaid(b)}
                         className="rounded-full border border-[#b7c7b8] px-2 py-0.5 text-[10px] font-medium text-[#315d4c] hover:bg-[#e3eee1]"
                       >
                         Mark paid
                       </button>
+                    ) : (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                        Unpaid
+                      </span>
                     )}
                   </td>
                   <td className="py-3">
-                    <div className="flex items-center gap-2">
-                      <select
-                        className="rounded border border-slate-200 bg-white py-1 px-1.5 text-xs"
-                        value={b.status}
-                        onChange={(e) => onUpdateStatus(b.id, e.target.value)}
+                    {canManageBookings ? (
+                      <div className="flex items-center gap-2">
+                        <select
+                          className="rounded border border-slate-200 bg-white py-1 px-1.5 text-xs"
+                          value={b.status}
+                          onChange={(e) => onUpdateStatus(b.id, e.target.value)}
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="confirmed">Confirmed</option>
+                          <option value="cancelled">Cancelled</option>
+                        </select>
+                        <a
+                          href={getWhatsAppShareUrl(b)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded bg-[#25D366]/10 p-1.5 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-colors"
+                        >
+                          <Share2 size={13} />
+                        </a>
+                      </div>
+                    ) : (
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${getBookingStatusBadgeClass(b.status)}`}
                       >
-                        <option value="pending">Pending</option>
-                        <option value="confirmed">Confirmed</option>
-                        <option value="cancelled">Cancelled</option>
-                      </select>
-                      <a
-                        href={getWhatsAppShareUrl(b)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded bg-[#25D366]/10 p-1.5 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-colors"
-                      >
-                        <Share2 size={13} />
-                      </a>
-                    </div>
+                        {b.status || 'pending'}
+                      </span>
+                    )}
                   </td>
-                  {canDelete && (
+                  {showDeleteCol && (
                     <td className="py-3 text-right">
                       <button
                         onClick={() => onDelete(b.id)}

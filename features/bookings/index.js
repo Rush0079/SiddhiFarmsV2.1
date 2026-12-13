@@ -8,3 +8,10 @@ export { default as BookingsTable } from './components/bookings-table/bookings-t
 export { default as TimeEditorModal } from './components/time-editor-modal/time-editor-modal'
 export { BookingService } from './services/booking.service'
 export * from './models/booking.model'
+export {
+  BookingsFilterStatus,
+  StatusBadgeStyles,
+  filterBookings,
+  canRoleManipulateBookings,
+  getBookingStatusBadgeClass,
+} from './components/bookings-table/bookings-table.model'
