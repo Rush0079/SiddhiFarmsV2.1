@@ -5,13 +5,53 @@
 
 import { test, describe } from 'node:test'
 import assert from 'node:assert'
-import { SessionTimeoutConfig, isSessionExpired, shouldRefreshSiteActivity } from './session-timeout.model.js'
+import {
+  SessionTimeoutConfig,
+  isSessionExpired,
+  shouldEnforceSessionTimeout,
+  shouldRefreshSiteActivity,
+} from './session-timeout.model.js'
+import { create2FASessionToken, verify2FASessionToken } from '../../../lib/auth-session.js'
 
 describe('SessionTimeout Model & Expiration Suite', () => {
   test('SessionTimeoutConfig has standard timeout and keys', () => {
     assert.strictEqual(SessionTimeoutConfig.INACTIVITY_TIMEOUT_MS, 60 * 1000)
     assert.strictEqual(SessionTimeoutConfig.STORAGE_KEY, 'siddhi_admin_last_active')
     assert.strictEqual(SessionTimeoutConfig.COOKIE_NAME, 'siddhi_2fa_session')
+    assert.strictEqual(SessionTimeoutConfig.STAFF_SESSION_COOKIE_MAX_AGE_SECONDS, 365 * 24 * 60 * 60)
+  })
+
+  test('shouldEnforceSessionTimeout enforces timeout only for manager and super_admin (not staff)', () => {
+    assert.strictEqual(shouldEnforceSessionTimeout('staff'), false)
+    assert.strictEqual(shouldEnforceSessionTimeout('STAFF'), false)
+    assert.strictEqual(shouldEnforceSessionTimeout('customer'), false)
+    assert.strictEqual(shouldEnforceSessionTimeout(''), false)
+    assert.strictEqual(shouldEnforceSessionTimeout('manager'), true)
+    assert.strictEqual(shouldEnforceSessionTimeout('super_admin'), true)
+  })
+
+  test('create2FASessionToken omits expiration for staff and enforces 12h expiration for manager & super_admin', async () => {
+    const staffToken = await create2FASessionToken({
+      userId: 'staff-1',
+      email: 'staff@siddhi.com',
+      role: 'staff',
+      otpVerified: false,
+    })
+    const staffPayload = await verify2FASessionToken(staffToken)
+    assert.strictEqual(staffPayload.role, 'staff')
+    assert.strictEqual(staffPayload.exp, null)
+    assert.strictEqual(staffPayload.otpVerified, false)
+
+    const managerToken = await create2FASessionToken({
+      userId: 'mgr-1',
+      email: 'mgr@siddhi.com',
+      role: 'manager',
+      otpVerified: true,
+    })
+    const managerPayload = await verify2FASessionToken(managerToken)
+    assert.strictEqual(managerPayload.role, 'manager')
+    assert.strictEqual(typeof managerPayload.exp, 'number')
+    assert.ok(managerPayload.exp > Date.now())
   })
 
   test('isSessionExpired accurately flags expired duration', () => {

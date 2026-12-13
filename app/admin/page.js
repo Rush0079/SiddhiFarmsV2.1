@@ -150,7 +150,7 @@ export default function AdminPage() {
       console.warn('[ADMIN:API:UNAUTHORIZED] Session expired or invalid on', url)
       const data = await res.clone().json().catch(() => ({}))
       showError('Session Expired', data.error || 'Your administrative session has expired. Please sign in again.')
-      window.location.replace('/login?reason=timeout')
+      window.location.replace(profile?.role === 'staff' ? '/login' : '/login?reason=timeout')
     }
     return res
   }
@@ -206,7 +206,7 @@ export default function AdminPage() {
         console.warn('[ADMIN:BFCACHE] Page restored from back-forward cache. Verifying session...')
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) {
-          window.location.replace('/login?reason=timeout')
+          window.location.replace(profile?.role === 'staff' ? '/login' : '/login?reason=timeout')
         }
       }
     }

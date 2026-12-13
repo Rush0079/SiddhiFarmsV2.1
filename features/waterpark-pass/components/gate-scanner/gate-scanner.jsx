@@ -106,7 +106,7 @@ export default function GateScanner({ initialToken = '', onCheckedIn, onSessionR
         const json = await res.json().catch(() => ({}))
         if (res.status === 401 || res.status === 403) {
           if (!codeToCheck || json.error?.toLowerCase().includes('unauthorized')) {
-            window.location.replace('/login?reason=timeout')
+            window.location.replace(manager?.role === 'staff' ? '/login' : '/login?reason=timeout')
             return
           }
           setLookupError(json.error || 'Access denied')
@@ -304,7 +304,7 @@ export default function GateScanner({ initialToken = '', onCheckedIn, onSessionR
       })
       const json = await res.json().catch(() => ({}))
       if (res.status === 401 || (res.status === 403 && !json.code)) {
-        window.location.replace('/login?reason=timeout')
+        window.location.replace(manager?.role === 'staff' ? '/login' : '/login?reason=timeout')
         return
       }
       if (!res.ok || !json.ok) {

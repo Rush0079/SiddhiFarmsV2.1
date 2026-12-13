@@ -19,7 +19,7 @@ import { siteImage } from '@/lib/siteImages'
 import { executeRecaptcha } from '@/lib/recaptcha-client'
 import { LuxuryOverlayLoader } from '@/components/luxury-loader'
 import { AuthService } from '../../services/auth.service'
-import { validateLoginInput } from './login-card.model'
+import { SessionTimeoutConfig } from '@/shared/components/session-timeout/session-timeout.model'
 import styles from './login-card.module.css'
 
 export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
@@ -116,8 +116,11 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
         throw new Error(otpResult.error || 'Unable to verify staff account status.')
       }
 
-      // Staff proceeds directly to Admin Portal / QR Scanner without OTP
+      // Staff proceeds directly to Admin Portal / QR Scanner without OTP or session timeout
       if (otpResult.role === 'staff') {
+        try {
+          localStorage.removeItem(SessionTimeoutConfig.STORAGE_KEY)
+        } catch {}
         setRedirecting(true)
         const target = nextUrl.startsWith('/admin') ? nextUrl : otpResult.redirectTo || '/admin'
         window.location.replace(target)
@@ -177,7 +180,10 @@ export default function LoginCard({ nextUrl = '/admin', isTimedOut = false }) {
         throw new Error(verifyResult.error || 'Verification code failed. Please check and try again.')
       }
 
-      // Verification successful: trigger luxury redirecting loader & replace history
+      // Verification successful: record fresh activity for Manager/Owner timeout & launch Admin
+      try {
+        localStorage.setItem(SessionTimeoutConfig.STORAGE_KEY, String(Date.now()))
+      } catch {}
       setRedirecting(true)
       const target = nextUrl.startsWith('/admin') ? nextUrl : '/admin'
       window.location.replace(target)

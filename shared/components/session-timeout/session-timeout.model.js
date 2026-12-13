@@ -9,6 +9,18 @@ export const SessionTimeoutConfig = {
   HEARTBEAT_INTERVAL_MS: 1000, // Check every 1 second
   WRITE_THROTTLE_MS: 1000,
   COOKIE_NAME: 'siddhi_2fa_session',
+  STAFF_SESSION_COOKIE_MAX_AGE_SECONDS: 365 * 24 * 60 * 60, // 1 year persistent staff login
+}
+
+/**
+ * Only Managers and Super Admins (Owners) have automatic session timeouts.
+ * Staff accounts stay logged in without inactivity or session expiration timeouts.
+ * @param {string} role
+ * @returns {boolean}
+ */
+export function shouldEnforceSessionTimeout(role) {
+  const normalized = String(role || '').trim().toLowerCase()
+  return normalized === 'manager' || normalized === 'super_admin'
 }
 
 /**

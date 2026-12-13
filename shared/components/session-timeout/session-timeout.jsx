@@ -3,7 +3,12 @@
 import { useEffect, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
-import { SessionTimeoutConfig, isSessionExpired, shouldRefreshSiteActivity } from './session-timeout.model'
+import {
+  SessionTimeoutConfig,
+  isSessionExpired,
+  shouldEnforceSessionTimeout,
+  shouldRefreshSiteActivity,
+} from './session-timeout.model'
 import styles from './session-timeout.module.css'
 
 export default function SessionTimeout() {
@@ -14,7 +19,7 @@ export default function SessionTimeout() {
   useEffect(() => {
     const isAdministrative = Boolean(pathname && (pathname.startsWith('/admin') || pathname.startsWith('/jarvis')))
 
-    // On public routes, only keep an already-active non-expired admin session fresh on user interaction
+    // On public routes, only keep an already-active non-expired manager/admin session fresh on user interaction
     if (!isAdministrative) {
       let hasActiveAdminSession = false
       try {
@@ -53,13 +58,15 @@ export default function SessionTimeout() {
       }
     }
 
+    let cancelled = false
+    let cleanupTimeout = null
     let isTerminating = false
 
     const performSignOut = async () => {
-      if (isTerminating) return
+      if (isTerminating || cancelled) return
       isTerminating = true
 
-      console.warn('[SESSION:TIMEOUT] Admin inactivity threshold reached (1 min). Logging out...')
+      console.warn('[SESSION:TIMEOUT] Manager/Admin inactivity threshold reached (1 min). Logging out...')
 
       // 1. Immediately wipe local storage and session storage
       try {
@@ -95,75 +102,100 @@ export default function SessionTimeout() {
       window.location.replace('/login?reason=timeout')
     }
 
-    const updateActivity = () => {
-      const now = Date.now()
-      // Throttle localStorage writes
-      if (now - lastUpdateRef.current > SessionTimeoutConfig.WRITE_THROTTLE_MS) {
-        lastUpdateRef.current = now
-        try {
-          localStorage.setItem(SessionTimeoutConfig.STORAGE_KEY, String(now))
-        } catch {}
-      }
-    }
+    const startTimeoutEnforcement = () => {
+      if (cancelled) return
 
-    const checkInactivity = () => {
-      let lastActive = lastUpdateRef.current
+      const updateActivity = () => {
+        const now = Date.now()
+        // Throttle localStorage writes
+        if (now - lastUpdateRef.current > SessionTimeoutConfig.WRITE_THROTTLE_MS) {
+          lastUpdateRef.current = now
+          try {
+            localStorage.setItem(SessionTimeoutConfig.STORAGE_KEY, String(now))
+          } catch {}
+        }
+      }
+
+      const checkInactivity = () => {
+        let lastActive = lastUpdateRef.current
+        try {
+          const stored = localStorage.getItem(SessionTimeoutConfig.STORAGE_KEY)
+          if (stored) lastActive = Math.max(lastActive, Number(stored) || 0)
+        } catch {}
+
+        if (isSessionExpired(lastActive, Date.now(), SessionTimeoutConfig.INACTIVITY_TIMEOUT_MS)) {
+          performSignOut()
+        }
+      }
+
+      // Check if prior session stored in localStorage is already expired on mount
       try {
         const stored = localStorage.getItem(SessionTimeoutConfig.STORAGE_KEY)
-        if (stored) lastActive = Math.max(lastActive, Number(stored) || 0)
+        const lastActive = stored ? Number(stored) || 0 : 0
+        if (lastActive > 0 && isSessionExpired(lastActive, Date.now(), SessionTimeoutConfig.INACTIVITY_TIMEOUT_MS)) {
+          performSignOut()
+          return
+        }
       } catch {}
 
-      if (isSessionExpired(lastActive, Date.now(), SessionTimeoutConfig.INACTIVITY_TIMEOUT_MS)) {
-        performSignOut()
+      // Initialize activity on mount
+      lastUpdateRef.current = Date.now()
+      try {
+        localStorage.setItem(SessionTimeoutConfig.STORAGE_KEY, String(Date.now()))
+      } catch {}
+
+      // Activity event listeners
+      const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click']
+      events.forEach(e => window.addEventListener(e, updateActivity, { passive: true }))
+
+      // Heartbeat check interval
+      const interval = setInterval(checkInactivity, SessionTimeoutConfig.HEARTBEAT_INTERVAL_MS)
+
+      // Visibility / Tab focus check (triggers instantly when user switches back to tab)
+      const handleVisibilityChange = () => {
+        if (document.visibilityState === 'visible') {
+          checkInactivity()
+        }
+      }
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+      window.addEventListener('focus', checkInactivity)
+
+      // bfcache restoration check (when user navigates back/forward)
+      const handlePageShow = (e) => {
+        if (e.persisted) {
+          checkInactivity()
+        }
+      }
+      window.addEventListener('pageshow', handlePageShow)
+
+      cleanupTimeout = () => {
+        clearInterval(interval)
+        events.forEach(e => window.removeEventListener(e, updateActivity))
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
+        window.removeEventListener('focus', checkInactivity)
+        window.removeEventListener('pageshow', handlePageShow)
       }
     }
 
-    // Check if prior session stored in localStorage is already expired on mount
-    try {
-      const stored = localStorage.getItem(SessionTimeoutConfig.STORAGE_KEY)
-      const lastActive = stored ? Number(stored) || 0 : 0
-      if (lastActive > 0 && isSessionExpired(lastActive, Date.now(), SessionTimeoutConfig.INACTIVITY_TIMEOUT_MS)) {
-        performSignOut()
-        return
-      }
-    } catch {}
-
-    // Initialize activity on mount
-    lastUpdateRef.current = Date.now()
-    try {
-      localStorage.setItem(SessionTimeoutConfig.STORAGE_KEY, String(Date.now()))
-    } catch {}
-
-    // Activity event listeners
-    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click']
-    events.forEach(e => window.addEventListener(e, updateActivity, { passive: true }))
-
-    // Heartbeat check interval
-    const interval = setInterval(checkInactivity, SessionTimeoutConfig.HEARTBEAT_INTERVAL_MS)
-
-    // Visibility / Tab focus check (triggers instantly when user switches back to tab)
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        checkInactivity()
-      }
-    }
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    window.addEventListener('focus', checkInactivity)
-
-    // bfcache restoration check (when user navigates back/forward)
-    const handlePageShow = (e) => {
-      if (e.persisted) {
-        checkInactivity()
-      }
-    }
-    window.addEventListener('pageshow', handlePageShow)
+    // Verify authoritative server role before activating timeout: staff never time out
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return
+        const role = data?.user?.role
+        if (shouldEnforceSessionTimeout(role)) {
+          startTimeoutEnforcement()
+        } else if (role) {
+          try {
+            localStorage.removeItem(SessionTimeoutConfig.STORAGE_KEY)
+          } catch {}
+        }
+      })
+      .catch(() => {})
 
     return () => {
-      clearInterval(interval)
-      events.forEach(e => window.removeEventListener(e, updateActivity))
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-      window.removeEventListener('focus', checkInactivity)
-      window.removeEventListener('pageshow', handlePageShow)
+      cancelled = true
+      cleanupTimeout?.()
     }
   }, [pathname, router])
 
