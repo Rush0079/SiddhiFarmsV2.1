@@ -65,6 +65,10 @@ import {
   handleUploadImage,
 } from '@/lib/api/handlers/images'
 import {
+  handleGetInstagramShowcase,
+  handlePostInstagramShowcase,
+} from '@/lib/api/handlers/instagram'
+import {
   handleGetPaymentConfig,
   handlePostPaymentConfig,
   handleUploadPaymentQr,
@@ -153,6 +157,11 @@ export async function GET(request, { params }) {
     // 7. GET /api/images
     if (path[0] === 'images') {
       return handleGetImages(admin)
+    }
+
+    // 7b. GET /api/instagram-showcase
+    if (path[0] === 'instagram-showcase') {
+      return handleGetInstagramShowcase(admin)
     }
 
     // 8. GET /api/payments/config
@@ -280,6 +289,11 @@ export async function POST(request, { params }) {
     // 9. POST /api/images
     if (path[0] === 'images') {
       return handlePostImages(admin, body, request)
+    }
+
+    // 9b. POST /api/instagram-showcase
+    if (path[0] === 'instagram-showcase') {
+      return handlePostInstagramShowcase(admin, body, request)
     }
 
     // 10. POST /api/payments/config

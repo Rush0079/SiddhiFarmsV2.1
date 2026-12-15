@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Check, CreditCard, Printer, Share2, X } from 'lucide-react'
+import { ArrowUpRight, Check, CreditCard, Instagram, Printer, Share2, X } from 'lucide-react'
+import { DEFAULT_INSTAGRAM_HANDLE, DEFAULT_INSTAGRAM_PROFILE_URL } from '@/features/instagram/models/instagram.model'
 import UpiPayment from '@/components/upi-payment'
 import { PaymentService } from '@/features/payments'
 import BookingTerms from '@/components/booking-terms'
@@ -27,10 +28,20 @@ const EVENT_SLOTS = [
   ['08:00-15:00', 'Morning & Lunch Celebration (08:00 AM to 03:00 PM)'],
 ]
 
-export default function BookingPanel({ pricing, user, onClose, flashSale, mode = BookingModalModes.RESORT }) {
+export default function BookingPanel({
+  pricing,
+  user,
+  onClose,
+  flashSale,
+  mode = BookingModalModes.RESORT,
+  initialCoupon = '',
+  instagram = null,
+}) {
   const isWaterParkMode = mode === BookingModalModes.WATER_PARK
   const availableServices = getServicesForMode(Object.keys(SERVICE_KEYS), mode)
   const modalCopy = getBookingModalCopy(mode)
+  const instagramHandle = instagram?.handle || DEFAULT_INSTAGRAM_HANDLE
+  const instagramUrl = instagram?.profileUrl || DEFAULT_INSTAGRAM_PROFILE_URL
 
   // ─── Form State ─────────────────────────────────────────────────────────
   const [form, setForm] = useState({
@@ -41,7 +52,7 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
     checkOut: '',
     service: isWaterParkMode ? WATER_PARK_SERVICE : DEFAULT_RESORT_SERVICE,
     guests: '2',
-    couponCode: '',
+    couponCode: initialCoupon ? String(initialCoupon).trim().toUpperCase() : '',
     aadhaarNumber: '',
     termsAccepted: false,
   })
@@ -142,12 +153,19 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
       .catch(() => {})
   }, [])
 
-  // ─── Re-validate Coupon on Subtotal Change ──────────────────────────────
+  // ─── Re-validate Coupon on Subtotal Change or Bio Link Promo ────────────
+  useEffect(() => {
+    if (initialCoupon) {
+      const cleanCode = String(initialCoupon).trim().toUpperCase()
+      setForm((prev) => (prev.couponCode === cleanCode ? prev : { ...prev, couponCode: cleanCode }))
+    }
+  }, [initialCoupon])
+
   useEffect(() => {
     if (form.couponCode) {
       validateCouponWithSubtotal(form.couponCode, subtotal)
     }
-  }, [subtotal, allCoupons])
+  }, [subtotal, allCoupons, form.couponCode])
 
   async function validateCouponWithSubtotal(code, currentSubtotal) {
     const normalizedCode = (code || '').trim().toUpperCase()
@@ -346,6 +364,9 @@ export default function BookingPanel({ pricing, user, onClose, flashSale, mode =
               </a>
               <a href={`/invoice/${booking?.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#173d35] px-4 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-[#1f4e44]">
                 <Printer size={16} /> View PDF Invoice
+              </a>
+              <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-[#e3ebe0] bg-[#fcfbf7] px-4 py-2.5 text-sm font-semibold text-[#173d35] shadow-xs transition hover:bg-[#f0f4ee]">
+                <Instagram size={16} className="text-[#c56c3b]" /> Tag @{instagramHandle}
               </a>
             </div>
             <div className="mt-4"><button className="button-outline text-xs" onClick={onClose}>Close window</button></div>

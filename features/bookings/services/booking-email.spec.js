@@ -169,6 +169,8 @@ describe('Booking Email Isolation & Excel Attachment Security Suite', () => {
     assert.strictEqual(payload.guestMail.attachments, undefined)
     assert.ok(payload.guestMail.html.includes('Payment received now'))
     assert.ok(payload.guestMail.html.includes('Pending balance'))
+    assert.ok(payload.guestMail.html.includes('instagram.com/siddhi_farm_resort'))
+    assert.strictEqual(payload.ownerMails[0].html.includes('Follow &amp; Tag @'), false)
     assert.strictEqual(payload.ownerMails.length, 3)
     assert.ok(payload.ownerMails.every((m) => m.attachments[0]?.filename.endsWith('.xlsx')))
   })

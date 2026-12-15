@@ -44,6 +44,7 @@ import nextDynamic from 'next/dynamic'
 import { summarizeBookingEmailStatus, getBookingPaymentTotals } from '@/features/bookings/models/booking.model'
 import { canRoleManipulateBookings } from '@/features/bookings/components/bookings-table/bookings-table.model'
 import { getPrimaryOwnerId } from '@/features/team-access/models/team.model'
+import { normalizeInstagramShowcase } from '@/features/instagram/models/instagram.model'
 
 // ─── Admin Domain Components (Code-Split per Tab/Modal) ───────────────────
 import AdminHeader from '@/components/admin/admin-header'
@@ -126,6 +127,8 @@ export default function AdminPage() {
   const [saved, setSaved] = useState(false)
   const [paySaved, setPaySaved] = useState(false)
   const [termsSaved, setTermsSaved] = useState(false)
+  const [instagramShowcase, setInstagramShowcase] = useState(() => normalizeInstagramShowcase(null))
+  const [instagramSaved, setInstagramSaved] = useState(false)
   const [qrUploading, setQrUploading] = useState(false)
   const [uploadingKey, setUploadingKey] = useState(null)
   const [pendingImageKey, setPendingImageKey] = useState(null)
@@ -192,6 +195,9 @@ export default function AdminPage() {
     setTermsText((terms.terms || []).join('\n'))
     setAdvanceCodes(Array.isArray(payload.advanceCodes) ? payload.advanceCodes : [])
     if (payload.flashSaleConfig) setFlashSale(payload.flashSaleConfig)
+    if (payload.instagramShowcase) {
+      setInstagramShowcase(normalizeInstagramShowcase(payload.instagramShowcase))
+    }
     setCustomers(Array.isArray(payload.customers) ? payload.customers : [])
     return true
   }
@@ -672,6 +678,27 @@ export default function AdminPage() {
     setTimeout(() => setTermsSaved(false), 1800)
     showToast('Booking terms saved')
     loadAll()
+  }
+
+  async function saveInstagramShowcase(nextConfig) {
+    const res = await adminFetch('/api/instagram-showcase', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(nextConfig || instagramShowcase),
+    })
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) return
+      const data = await res.json().catch(() => ({}))
+      showError('Save Failed', data.error || 'Could not save Instagram settings')
+      return
+    }
+    const data = await res.json().catch(() => ({}))
+    if (data.instagramShowcase) {
+      setInstagramShowcase(normalizeInstagramShowcase(data.instagramShowcase))
+    }
+    setInstagramSaved(true)
+    setTimeout(() => setInstagramSaved(false), 1800)
+    showToast('Instagram showcase & bio settings saved!')
   }
 
   // ─── Domain Handlers: Flash Sale ──────────────────────────────────────────
@@ -1164,6 +1191,10 @@ export default function AdminPage() {
             setTermsText={setTermsText}
             termsSaved={termsSaved}
             onSaveTerms={saveBookingTerms}
+            instagramShowcase={instagramShowcase}
+            setInstagramShowcase={setInstagramShowcase}
+            instagramSaved={instagramSaved}
+            onSaveInstagram={saveInstagramShowcase}
           />
         )}
 

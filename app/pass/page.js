@@ -9,6 +9,9 @@ import {
   AlertCircle,
   ArrowLeft,
   Calendar,
+  Check,
+  Copy,
+  Instagram,
   Loader2,
   MapPin,
   Printer,
@@ -17,6 +20,7 @@ import {
 } from 'lucide-react'
 import SiddhiLogo from '@/components/siddhi-logo'
 import WaterParkQrPassCard from '@/features/waterpark-pass/components/waterpark-qr-pass/waterpark-qr-pass'
+import { DEFAULT_INSTAGRAM_HANDLE, DEFAULT_INSTAGRAM_PROFILE_URL } from '@/features/instagram/models/instagram.model'
 
 function WaterParkPassViewContent() {
   const searchParams = useSearchParams()
@@ -25,6 +29,7 @@ function WaterParkPassViewContent() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [copiedInstaHandle, setCopiedInstaHandle] = useState(false)
 
   useEffect(() => {
     if (!token) {
@@ -89,6 +94,22 @@ function WaterParkPassViewContent() {
     pass_token: data.pass_token,
     pass_url: data.pass_url,
     pass_state: data.pass_state,
+  }
+  const instaHandle = data.instagram?.handle || DEFAULT_INSTAGRAM_HANDLE
+  const instaUrl = data.instagram?.profileUrl || DEFAULT_INSTAGRAM_PROFILE_URL
+  const instaTitle = data.instagram?.tagPromptTitle || 'Capture & Tag Your Day on Instagram'
+  const instaText =
+    data.instagram?.tagPromptText ||
+    `Share your Water Park splashes or stay moments and tag @${instaHandle} for a Story shoutout!`
+
+  async function handleCopyHandle() {
+    try {
+      await navigator.clipboard?.writeText(`@${instaHandle}`)
+      setCopiedInstaHandle(true)
+      setTimeout(() => setCopiedInstaHandle(false), 1800)
+    } catch {
+      // Clipboard blocked in restricted browser contexts
+    }
   }
 
   return (
@@ -175,6 +196,39 @@ function WaterParkPassViewContent() {
               >
                 <MapPin size={14} /> Google Maps Directions
               </a>
+            </div>
+
+            {/* Guest Instagram Check-In Loop */}
+            <div className="mt-5 rounded-2xl border border-[#e3ebe0] bg-[#fcfbf7] p-4 text-center sm:text-left">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <Instagram size={18} className="mt-0.5 shrink-0 text-[#c56c3b]" />
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#173d35]">
+                      {instaTitle}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-600">{instaText}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyHandle}
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#dfe7dc] bg-white px-3 py-1.5 text-xs font-semibold text-[#173d35] hover:bg-[#f0f4ee] cursor-pointer"
+                  >
+                    {copiedInstaHandle ? <Check size={13} /> : <Copy size={13} />}
+                    {copiedInstaHandle ? 'Copied' : `@${instaHandle}`}
+                  </button>
+                  <a
+                    href={instaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#173d35] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1f4e44]"
+                  >
+                    <Instagram size={13} className="text-[#d5b36a]" /> Open Page
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>

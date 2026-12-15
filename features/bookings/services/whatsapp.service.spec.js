@@ -225,6 +225,8 @@ describe('WhatsApp Cloud API & Invoice Notification Suite', () => {
     )
     assert.ok(msg.includes('https://siddhifarms.com/invoice/SFR-9988'))
     assert.ok(msg.includes('https://maps.app.goo.gl/iBiKXi45sJ99vrV69'))
+    assert.ok(msg.includes('FOLLOW & TAG US ON INSTAGRAM'))
+    assert.ok(msg.includes('instagram.com/siddhi_farm_resort'))
     assert.ok(msg.includes('TERMS & CONDITIONS'))
     assert.ok(msg.includes('WATER PARK'))
 

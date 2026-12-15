@@ -8,7 +8,9 @@ import { SiddhiLogoBrand } from '@/shared/components/siddhi-logo/siddhi-logo.mod
 import { FooterDefaults } from './footer.model'
 import styles from './footer.module.css'
 
-export default function Footer() {
+export default function Footer({ instagramUrl, instagramHandle } = {}) {
+  const activeInstagramUrl = instagramUrl || FooterDefaults.INSTAGRAM_URL
+  const activeInstagramLabel = instagramHandle ? `@${instagramHandle}` : 'Instagram'
   return (
     <footer id="contact" className={styles.footerSection}>
       <div className={`container ${styles.footerGrid}`}>
@@ -79,12 +81,12 @@ export default function Footer() {
               whileHover={{ x: 6, color: '#f6bd50' }}
               transition={{ duration: 0.2 }}
               className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-[#f6bd50] transition-colors"
-              href={FooterDefaults.INSTAGRAM_URL}
+              href={activeInstagramUrl}
               target="_blank"
               rel="noreferrer"
               aria-label="Visit Siddhi Farms Resort and Water Park on Instagram"
             >
-              <Instagram size={14} className="text-[#d5b36a]" /> Instagram
+              <Instagram size={14} className="text-[#d5b36a]" /> {activeInstagramLabel}
             </motion.a>
           </div>
         </motion.div>

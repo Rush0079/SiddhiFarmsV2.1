@@ -46,6 +46,11 @@ import AdventureSection from '@/components/customer/adventure-section'
 import dynamic from 'next/dynamic'
 import GallerySection from '@/components/customer/gallery-section'
 import Footer from '@/components/customer/footer'
+import { InstagramShowcase } from '@/features/instagram'
+import {
+  normalizeInstagramShowcase,
+  parseBookingDeepLinkParams,
+} from '@/features/instagram/models/instagram.model'
 
 const BookingForm = dynamic(() => import('@/components/customer/booking-form'), { ssr: false })
 
@@ -80,6 +85,12 @@ export default function HomePage() {
 
   /** @state {boolean} isAuthLoading - Loader flag for sign-out or session changes */
   const [isAuthLoading, setIsAuthLoading] = useState(false)
+
+  /** @state {Object} instagramShowcase - Admin-curated Instagram showcase config */
+  const [instagramShowcase, setInstagramShowcase] = useState(() => normalizeInstagramShowcase(null))
+
+  /** @state {string} initialCouponCode - Optional promo code pre-filled from Instagram bio/story links */
+  const [initialCouponCode, setInitialCouponCode] = useState('')
 
   /** @memo supabase - Supabase browser client singleton */
   const supabase = useMemo(() => createSupabaseBrowserClient(), [])
@@ -149,6 +160,22 @@ export default function HomePage() {
     }
   }
 
+  // ─── Instagram Bio / Story Deep-Link Handling (?book=water_park&promo=...) ──
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const deepLink = parseBookingDeepLinkParams(window.location.search)
+    if (deepLink.promoCode) {
+      setInitialCouponCode(deepLink.promoCode)
+    }
+    if (deepLink.mode) {
+      setBookingMode(deepLink.mode)
+      try {
+        const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`
+        window.history.replaceState({}, '', cleanUrl)
+      } catch {}
+    }
+  }, [])
+
   // ─── Pricing, Images & Flash Sale Ingestion (Edge-Cached Single Round-Trip) ──
   useEffect(() => {
     let active = true
@@ -158,6 +185,9 @@ export default function HomePage() {
         if (!active) return
         setPricing(data?.pricing || {})
         setImages(data?.images || {})
+        if (data?.instagramShowcase) {
+          setInstagramShowcase(normalizeInstagramShowcase(data.instagramShowcase))
+        }
         if (data?.flashSale?.active && data?.flashSale?.sale) {
           setFlashSale(data.flashSale.sale)
         } else {
@@ -168,6 +198,7 @@ export default function HomePage() {
         if (!active) return
         fetch('/api/pricing').then((r) => (r.ok ? r.json() : {})).then((d) => active && setPricing(d)).catch(() => {})
         fetch('/api/images').then((r) => (r.ok ? r.json() : {})).then((d) => active && setImages(d || {})).catch(() => {})
+        fetch('/api/instagram-showcase').then((r) => (r.ok ? r.json() : null)).then((d) => active && d && setInstagramShowcase(normalizeInstagramShowcase(d))).catch(() => {})
         fetch(`/api/flash-sale?t=${Date.now()}`, { cache: 'no-store' })
           .then((r) => (r.ok ? r.json() : null))
           .then((d) => active && setFlashSale(d?.active && d?.sale ? d.sale : null))
@@ -303,10 +334,20 @@ export default function HomePage() {
         <AdventureSection img={img} />
 
         {/* 9. Photo Gallery Showcase Grid */}
-        <GallerySection img={img} />
+        <GallerySection
+          img={img}
+          instagramUrl={instagramShowcase.profileUrl}
+          instagramHandle={instagramShowcase.handle}
+        />
+
+        {/* 9b. Instagram Reels & Guest Moments Showcase */}
+        <InstagramShowcase showcase={instagramShowcase} img={img} />
 
         {/* 10. Site Footer & Developer Attribution */}
-        <Footer />
+        <Footer
+          instagramUrl={instagramShowcase.profileUrl}
+          instagramHandle={instagramShowcase.handle}
+        />
 
         {/* 11. Interactive Multi-Step Reservation Modal */}
         {bookingMode && (
@@ -315,6 +356,8 @@ export default function HomePage() {
             pricing={pricing}
             user={user}
             flashSale={flashSale}
+            initialCoupon={initialCouponCode}
+            instagram={instagramShowcase}
             onClose={() => setBookingMode(null)}
           />
         )}
