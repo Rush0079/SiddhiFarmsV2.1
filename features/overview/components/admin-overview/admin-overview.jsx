@@ -25,9 +25,20 @@ import {
   Cell,
   Sector,
 } from 'recharts'
-import { computeWeeklyVelocity, computeStatusDistribution } from '../../models/overview.model'
+import {
+  computeWeeklyVelocity,
+  computeStatusDistribution,
+  getReservationActivityPaymentMeta,
+} from '../../models/overview.model'
 import { AdminOverviewDefaults } from './admin-overview.model'
 import styles from './admin-overview.module.css'
+
+const PAYMENT_BADGE_CLASSES = Object.freeze({
+  full: 'bg-emerald-100 text-emerald-800',
+  partial: 'bg-sky-100 text-sky-900 border border-sky-200',
+  cancelled: 'bg-rose-100 text-rose-800',
+  unpaid: 'bg-amber-100 text-amber-800',
+})
 
 export default function AdminOverview({
   bookings = [],
@@ -307,32 +318,45 @@ export default function AdminOverview({
           <span className="text-xs text-slate-500 font-medium">{bookings.length} Total Registered</span>
         </div>
         <div className="divide-y divide-[#f0f4ee]">
-          {bookings.slice(0, 5).map((b) => (
-            <div
-              key={b.id}
-              className="table-row-motion flex flex-wrap items-center justify-between gap-3 py-3 rounded-lg px-2"
-            >
-              <div>
-                <p className="text-sm font-bold text-[#173d35]">{b.name || 'Guest'}</p>
-                <p className="text-xs text-slate-500">
-                  {b.service || 'Resort Stay'} ·{' '}
-                  {b.checkIn ? new Date(b.checkIn).toLocaleDateString('en-IN') : 'Upcoming'}
-                </p>
+          {bookings.slice(0, 5).map((b) => {
+            const paymentMeta = getReservationActivityPaymentMeta(b)
+            const badgeClass =
+              PAYMENT_BADGE_CLASSES[paymentMeta.variant] || PAYMENT_BADGE_CLASSES.unpaid
+
+            return (
+              <div
+                key={b.id}
+                className="table-row-motion flex flex-wrap items-center justify-between gap-3 py-3 rounded-lg px-2"
+              >
+                <div>
+                  <p className="text-sm font-bold text-[#173d35]">{b.name || 'Guest'}</p>
+                  <p className="text-xs text-slate-500">
+                    {b.service || 'Resort Stay'} ·{' '}
+                    {b.checkIn ? new Date(b.checkIn).toLocaleDateString('en-IN') : 'Upcoming'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeClass}`}>
+                    {paymentMeta.badgeLabel}
+                  </span>
+                  {paymentMeta.variant === 'partial' ? (
+                    <div className="text-right leading-tight">
+                      <strong className="block text-sm font-mono text-[#173d35]">
+                        {paymentMeta.paidFormatted} Paid · {paymentMeta.pendingFormatted} Pending
+                      </strong>
+                      <span className="block text-[11px] font-medium text-slate-500">
+                        Total {paymentMeta.totalFormatted}
+                      </span>
+                    </div>
+                  ) : (
+                    <strong className="text-sm font-mono text-[#173d35]">
+                      {paymentMeta.totalFormatted}
+                    </strong>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-3">
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    b.paid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {b.paid ? '✓ Confirmed & Paid' : '⏳ Pending Payment'}
-                </span>
-                <strong className="text-sm font-mono text-[#173d35]">
-                  ₹{Number(b.total_amount || b.amount || 0).toLocaleString('en-IN')}
-                </strong>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
     </div>
