@@ -220,3 +220,78 @@ export function getBookingCategory(booking) {
   }
   return 'Resort'
 }
+
+/**
+ * Computes total bill, already paid amount, and remaining unpaid balance for a booking.
+ *
+ * @param {Object|null|undefined} booking
+ * @returns {{ totalAmount: number, paidSoFar: number, remainingBalance: number }}
+ */
+export function getBookingPaymentTotals(booking) {
+  const rawPending = Math.max(0, Number(booking?.pending_amount || 0) || 0)
+  const rawAmount = Math.max(0, Number(booking?.amount || 0) || 0)
+  const rawTotal = Number(booking?.total_amount || 0) || 0
+  const totalAmount = Math.max(0, Math.round(rawTotal > 0 ? rawTotal : rawAmount + rawPending))
+
+  let paidSoFar = 0
+  if (Number(booking?.paid_amount || 0) > 0) {
+    paidSoFar = Math.min(totalAmount, Math.round(Number(booking.paid_amount)))
+  } else if (booking?.paid) {
+    paidSoFar = rawPending > 0 ? Math.max(0, totalAmount - Math.round(rawPending)) : totalAmount
+  }
+
+  const remainingBalance = Math.max(0, totalAmount - paidSoFar)
+  return { totalAmount, paidSoFar, remainingBalance }
+}
+
+/**
+ * Pure domain transition for recording a partial cash or external QR payment on a booking.
+ *
+ * @param {Object} booking
+ * @param {number|string} receivedAmount
+ * @returns {{ ok: boolean, error?: string, received?: number, totalAmount?: number, previousPaid?: number, remainingBefore?: number, paidAmount?: number, pendingAmount?: number, paymentStatus?: 'advance'|'full', isFullyPaid?: boolean }}
+ */
+export function computePartialPaymentSettlement(booking, receivedAmount) {
+  if (!booking) {
+    return { ok: false, error: 'Booking record is required.' }
+  }
+
+  const { totalAmount, paidSoFar: previousPaid, remainingBalance: remainingBefore } =
+    getBookingPaymentTotals(booking)
+
+  if (totalAmount <= 0 || remainingBefore <= 0) {
+    return { ok: false, error: 'This booking has no remaining unpaid balance.' }
+  }
+
+  const parsed = Number(receivedAmount)
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return { ok: false, error: 'Enter a valid partial payment amount greater than ₹0.' }
+  }
+
+  const received = Math.round(parsed)
+  if (received <= 0) {
+    return { ok: false, error: 'Enter a valid partial payment amount greater than ₹0.' }
+  }
+  if (received > remainingBefore) {
+    return {
+      ok: false,
+      error: `Entered amount (₹${received.toLocaleString('en-IN')}) exceeds remaining balance (₹${remainingBefore.toLocaleString('en-IN')}).`,
+    }
+  }
+
+  const paidAmount = Math.min(totalAmount, previousPaid + received)
+  const pendingAmount = Math.max(0, totalAmount - paidAmount)
+  const isFullyPaid = pendingAmount === 0
+
+  return {
+    ok: true,
+    received,
+    totalAmount,
+    previousPaid,
+    remainingBefore,
+    paidAmount,
+    pendingAmount,
+    paymentStatus: isFullyPaid ? 'full' : 'advance',
+    isFullyPaid,
+  }
+}

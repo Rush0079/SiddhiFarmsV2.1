@@ -20,6 +20,8 @@ import {
   computeGateCheckInPlan,
   applyGateAdmission,
   extractPassTokenFromScan,
+  SCAN_HISTORY_WINDOW_DAYS,
+  buildGateScanHistory,
 } from '../models/waterpark-pass.model.js'
 import {
   signWaterParkPassToken,
@@ -278,5 +280,69 @@ describe('Water Park Digital QR Pass & Dual-Gate Check-In Suite', () => {
     )
     assert.ok(!scannerSrc.includes('{cameraActive ? (\n              <div className={styles.videoStage}>'))
     assert.ok(scannerSrc.includes('className={cameraActive ? styles.videoStage : \'hidden\'}'))
+  })
+
+  test('buildGateScanHistory returns newest-first records within 15 days and isolates stations per manager gate', () => {
+    assert.strictEqual(SCAN_HISTORY_WINDOW_DAYS, 15)
+    const nowMs = Date.parse('2026-12-15T06:00:00.000Z')
+    const passRows = [
+      {
+        key: 'wp_pass:SFR-WP101',
+        value: {
+          bookingId: 'SFR-WP101',
+          guests: 6,
+          logs: [
+            {
+              location: PassLocation.CANTEEN,
+              locationLabel: 'Lunch Counter',
+              count: 4,
+              totalAfter: 4,
+              bookedTotal: 6,
+              managerEmail: 'canteen@siddhi.com',
+              managerName: 'Canteen Lead',
+              managerRole: 'staff',
+              scannedAt: '2026-12-15T05:30:00.000Z', // today (newest)
+            },
+            {
+              location: PassLocation.WATER_PARK,
+              locationLabel: 'Water Park Entry',
+              count: 6,
+              totalAfter: 6,
+              bookedTotal: 6,
+              managerEmail: 'entry@siddhi.com',
+              managerName: 'Entry Guard',
+              managerRole: 'staff',
+              scannedAt: '2026-12-03T05:00:00.000Z', // 12 days ago (within 15 days)
+            },
+            {
+              location: PassLocation.WATER_PARK,
+              locationLabel: 'Water Park Entry',
+              count: 2,
+              totalAfter: 2,
+              bookedTotal: 6,
+              managerEmail: 'entry@siddhi.com',
+              scannedAt: '2026-11-28T05:00:00.000Z', // 17 days ago (must be excluded)
+            },
+          ],
+        },
+      },
+    ]
+    const bookingsById = {
+      'SFR-WP101': { id: 'SFR-WP101', name: 'Neha Desai', phone: '9822001122', check_in: '2026-12-15', service: 'Water Park' },
+    }
+
+    const allStations = buildGateScanHistory(passRows, bookingsById, { nowMs })
+    assert.strictEqual(allStations.length, 2)
+    assert.strictEqual(allStations[0].location, PassLocation.CANTEEN)
+    assert.strictEqual(allStations[0].guestName, 'Neha Desai')
+    assert.strictEqual(allStations[1].location, PassLocation.WATER_PARK)
+
+    // Waterpark Manager sees ONLY Water Park Entry scans
+    const entryOnly = buildGateScanHistory(passRows, bookingsById, {
+      nowMs,
+      permittedLocations: [PassLocation.WATER_PARK],
+    })
+    assert.strictEqual(entryOnly.length, 1)
+    assert.strictEqual(entryOnly[0].location, PassLocation.WATER_PARK)
   })
 })

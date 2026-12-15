@@ -17,6 +17,7 @@ export default function BookingsTable({
   canDelete = false,
   onUpdateTime,
   onMarkPaid,
+  onPartialPay,
   onMarkBalancePaid,
   onUpdateStatus,
   onResendReport,
@@ -166,13 +167,25 @@ export default function BookingsTable({
                       <span className="text-[10px] font-bold text-amber-700">
                         ₹{Number(item.pending_amount).toLocaleString('en-IN')} Pending
                       </span>
-                      {canManageBookings && onMarkBalancePaid && (
-                        <button
-                          onClick={() => onMarkBalancePaid(item)}
-                          className="mt-0.5 rounded-full border border-green-600 bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-800 hover:bg-green-100 cursor-pointer"
-                        >
-                          Clear balance
-                        </button>
+                      {(canManageBookings && (onMarkBalancePaid || onPartialPay)) && (
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                          {onMarkBalancePaid && (
+                            <button
+                              onClick={() => onMarkBalancePaid(item)}
+                              className="rounded-full border border-green-600 bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-800 hover:bg-green-100 cursor-pointer"
+                            >
+                              Clear balance
+                            </button>
+                          )}
+                          {onPartialPay && (
+                            <button
+                              onClick={() => onPartialPay(item)}
+                              className="rounded-full border border-amber-500/60 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                            >
+                              Partial payment
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   ) : item.paid ? (
@@ -189,13 +202,25 @@ export default function BookingsTable({
                           UPI claimed
                         </span>
                       )}
-                      {canManageBookings && onMarkPaid ? (
-                        <button
-                          onClick={() => onMarkPaid(item)}
-                          className="rounded-full border border-[#b7c7b8] px-2.5 py-1 text-[10px] font-medium text-[#315d4c] hover:bg-[#e3eee1] cursor-pointer"
-                        >
-                          Mark paid
-                        </button>
+                      {canManageBookings && (onMarkPaid || onPartialPay) ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {onMarkPaid && (
+                            <button
+                              onClick={() => onMarkPaid(item)}
+                              className="rounded-full border border-[#b7c7b8] px-2.5 py-1 text-[10px] font-medium text-[#315d4c] hover:bg-[#e3eee1] cursor-pointer"
+                            >
+                              Mark paid
+                            </button>
+                          )}
+                          {onPartialPay && (
+                            <button
+                              onClick={() => onPartialPay(item)}
+                              className="rounded-full border border-amber-500/60 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                            >
+                              Partial payment
+                            </button>
+                          )}
+                        </div>
                       ) : (
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
                           Unpaid

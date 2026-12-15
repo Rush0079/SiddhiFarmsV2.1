@@ -61,6 +61,12 @@ export default function GateScanner({ initialToken = '', onCheckedIn, onSessionR
   const [checkInMessage, setCheckInMessage] = useState('')
   const [checkInError, setCheckInError] = useState('')
 
+  const [historyEntries, setHistoryEntries] = useState([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState('')
+  const [historyFilter, setHistoryFilter] = useState('all')
+  const [historySearch, setHistorySearch] = useState('')
+
   const [cameraActive, setCameraActive] = useState(false)
   const [cameraError, setCameraError] = useState('')
 
@@ -156,9 +162,34 @@ export default function GateScanner({ initialToken = '', onCheckedIn, onSessionR
     [activeLocation, onSessionResolved]
   )
 
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true)
+    setHistoryError('')
+    try {
+      const res = await fetch('/api/waterpark-pass/history', {
+        credentials: 'include',
+        cache: 'no-store',
+      })
+      if (res.status === 401 || res.status === 403) {
+        return
+      }
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setHistoryError(json.error || 'Could not load 15-day scan history.')
+        return
+      }
+      setHistoryEntries(Array.isArray(json.history) ? json.history : [])
+    } catch (err) {
+      setHistoryError(err?.message || 'Network error loading scan history.')
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     performLookup(initialToken || '')
-    // Run initial session/token lookup on mount only
+    loadHistory()
+    // Run initial session/token lookup and 15-day scan history fetch on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialToken])
 
@@ -328,6 +359,7 @@ export default function GateScanner({ initialToken = '', onCheckedIn, onSessionR
         `Approved ${json.admittedNow} guest(s) at ${locLabel} (${json.admittedTotal}/${json.totalGuests} total recorded).`
       )
       setAllowWrongDate(false)
+      loadHistory()
       if (onCheckedIn) onCheckedIn(json)
     } catch (err) {
       setCheckInError(err?.message || 'Check-in request failed.')
@@ -743,6 +775,155 @@ export default function GateScanner({ initialToken = '', onCheckedIn, onSessionR
               </div>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* 4. Scrollable Last 15 Days Gate Scan & Check-In History */}
+      <section className={styles.scannerCard}>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eef2eb] pb-4">
+          <div>
+            <p className="eyebrow">Audit Trail · Last 15 Days</p>
+            <h3 className="mt-1 font-serif text-xl text-[#173d35]">
+              QR Scan &amp; Check-In History
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Showing verified gate check-ins recorded over the past 15 days in IST.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search size={13} className="absolute left-3 top-2.5 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Filter ID, guest, staff…"
+                value={historySearch}
+                onChange={(e) => setHistorySearch(e.target.value)}
+                className="m-0 rounded-xl border border-[#dfe7dc] bg-[#fbfdf9] pl-8 pr-3 py-1.5 text-xs text-[#173d35] outline-none focus:border-[#315d4c] w-48"
+              />
+            </div>
+
+            {permittedLocations.length > 1 && (
+              <div className="inline-flex rounded-xl bg-[#f3f5ef] p-1 border border-[#dfe7dc] text-[11px] font-semibold">
+                {[
+                  ['all', 'All Gates'],
+                  [PassLocation.WATER_PARK, 'Entry'],
+                  [PassLocation.CANTEEN, 'Lunch'],
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setHistoryFilter(key)}
+                    className={`rounded-lg px-2.5 py-1 transition cursor-pointer ${
+                      historyFilter === key
+                        ? 'bg-[#173d35] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-[#173d35]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={loadHistory}
+              disabled={historyLoading}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfe7dc] bg-white px-3 py-1.5 text-xs font-semibold text-[#173d35] hover:bg-[#f3f5ef] disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw size={13} className={historyLoading ? 'animate-spin' : ''} /> Refresh
+            </button>
+          </div>
+        </div>
+
+        {historyError && (
+          <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+            {historyError}
+          </p>
+        )}
+
+        <div className="mt-4 max-h-[420px] overflow-y-auto pr-1 space-y-2.5">
+          {(() => {
+            const q = historySearch.trim().toLowerCase()
+            const visibleHistory = historyEntries.filter((entry) => {
+              if (historyFilter !== 'all' && entry.location !== historyFilter) return false
+              if (!q) return true
+              return (
+                String(entry.bookingId || '').toLowerCase().includes(q) ||
+                String(entry.guestName || '').toLowerCase().includes(q) ||
+                String(entry.guestPhone || '').toLowerCase().includes(q) ||
+                String(entry.managerName || entry.managerEmail || '').toLowerCase().includes(q)
+              )
+            })
+
+            if (historyLoading && historyEntries.length === 0) {
+              return (
+                <div className="flex items-center justify-center py-10 text-xs text-slate-500 gap-2">
+                  <Loader2 size={16} className="animate-spin text-[#315d4c]" /> Loading 15-day scan history…
+                </div>
+              )
+            }
+
+            if (!visibleHistory.length) {
+              return (
+                <div className="rounded-xl border border-dashed border-[#dfe7dc] bg-[#fbfdf9] py-10 text-center text-xs text-slate-500">
+                  {q || historyFilter !== 'all'
+                    ? 'No check-ins match your current filter.'
+                    : 'No Water Park or Canteen QR check-ins recorded in the last 15 days.'}
+                </div>
+              )
+            }
+
+            return visibleHistory.map((entry, idx) => (
+              <div
+                key={entry.id || `${entry.bookingId}-${entry.scannedAt}-${idx}`}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e3ebe0] bg-[#fbfdf9] px-4 py-3 text-xs hover:bg-white transition-colors"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        entry.location === PassLocation.WATER_PARK
+                          ? 'bg-sky-100 text-sky-900'
+                          : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      {entry.location === PassLocation.WATER_PARK ? (
+                        <Waves size={11} />
+                      ) : (
+                        <Utensils size={11} />
+                      )}
+                      {entry.locationLabel}
+                    </span>
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-900">
+                      +{entry.count} admitted ({entry.totalAfter}/{entry.bookedTotal})
+                    </span>
+                    <strong className="text-[#173d35]">{entry.guestName}</strong>
+                    <span className="font-mono text-[11px] text-slate-500">{entry.bookingId}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+                    {entry.guestPhone && <span>{entry.guestPhone}</span>}
+                    {entry.visitDate && <span>Visit: {entry.visitDate}</span>}
+                    <span>
+                      Verified by{' '}
+                      <strong className="text-slate-700">
+                        {entry.managerName || entry.managerEmail}
+                      </strong>{' '}
+                      ({String(entry.managerRole || 'staff').replace('_', ' ')})
+                    </span>
+                  </div>
+                </div>
+
+                <div className="shrink-0 text-right">
+                  <span className="inline-flex items-center gap-1 font-medium text-slate-600">
+                    <Clock size={12} className="text-slate-400" />
+                    {formatIst(entry.scannedAt)}
+                  </span>
+                </div>
+              </div>
+            ))
+          })()}
         </div>
       </section>
     </div>

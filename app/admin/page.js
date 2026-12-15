@@ -38,10 +38,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ShieldCheck } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
-import { showSuccess, showError, showAlert, showConfirm, showToast } from '@/lib/swal'
+import { showSuccess, showError, showAlert, showConfirm, showToast, showPartialPaymentPrompt } from '@/lib/swal'
 import { LuxuryPageLoader } from '@/components/luxury-loader'
 import nextDynamic from 'next/dynamic'
-import { summarizeBookingEmailStatus } from '@/features/bookings/models/booking.model'
+import { summarizeBookingEmailStatus, getBookingPaymentTotals } from '@/features/bookings/models/booking.model'
 import { canRoleManipulateBookings } from '@/features/bookings/components/bookings-table/bookings-table.model'
 import { getPrimaryOwnerId } from '@/features/team-access/models/team.model'
 
@@ -451,6 +451,45 @@ export default function AdminPage() {
       if (res.status === 401 || res.status === 403) return
       const d = await res.json().catch(() => ({}))
       showError('Failed', d.error || 'Could not mark booking paid')
+    }
+  }
+
+  async function recordPartialPayment(item) {
+    const totals = getBookingPaymentTotals(item)
+    if (totals.remainingBalance <= 0) {
+      showAlert('Already Paid', `Booking ${item.id} has no remaining unpaid balance.`, 'info')
+      return
+    }
+    const promptRes = await showPartialPaymentPrompt({
+      id: item.id,
+      name: item.name,
+      service: item.service,
+      totalAmount: totals.totalAmount,
+      paidSoFar: totals.paidSoFar,
+      remainingBalance: totals.remainingBalance,
+    })
+    if (!promptRes) return
+
+    const res = await adminFetch(`/api/bookings/${item.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        partialPaymentAmount: promptRes.amount,
+        paymentMethodLabel: promptRes.method,
+      }),
+    })
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}))
+      showBookingEmailFeedback(
+        'Partial Payment Recorded',
+        data.email,
+        `Received ₹${Number(promptRes.amount).toLocaleString('en-IN')} (${promptRes.method})`
+      )
+      loadAll()
+    } else {
+      if (res.status === 401 || res.status === 403) return
+      const d = await res.json().catch(() => ({}))
+      showError('Partial Payment Failed', d.error || 'Could not record partial payment')
     }
   }
 
@@ -874,11 +913,11 @@ export default function AdminPage() {
       localStorage.removeItem('siddhi_admin_last_active')
       Object.keys(localStorage).forEach((k) => {
         if (k.startsWith('sb-') || k.startsWith('siddhi_')) {
-          try { localStorage.removeItem(k) } catch {}
+          try { localStorage.removeItem(k) } catch { }
         }
       })
       sessionStorage.clear()
-    } catch {}
+    } catch { }
 
     // Expire client-side cookies
     const expireCookie = (name) => {
@@ -919,28 +958,28 @@ export default function AdminPage() {
 
   const sections = isStaffOnly
     ? [
-        ['scanner', '🎫 QR Scanner'],
-        ['overview', 'Overview'],
-        ['bookings', 'All Bookings'],
-        ['short_stays', '☀️ Short stays'],
-      ]
+      ['scanner', '🎫 QR Scanner'],
+      ['overview', 'Overview'],
+      ['bookings', 'All Bookings'],
+      ['short_stays', '☀️ Short stays'],
+    ]
     : [
-        ['overview', 'Overview'],
-        ['scanner', '🎫 QR Scanner'],
-        ['bookings', 'All Bookings'],
-        ['short_stays', '☀️ Short stays'],
-        ...(canManagePricing
-          ? [
-              ['pricing', 'Pricing & offers'],
-              ['campaigns', '🎁 Holiday sales'],
-              ['sales', '⚡ Flash sales'],
-              ['advance', 'Advance codes'],
-              ['payments', 'Payments'],
-              ['content', 'Images & terms'],
-            ]
-          : []),
-        ...(canManageRoles ? [['customers', 'Admins']] : []),
-      ]
+      ['overview', 'Overview'],
+      ['scanner', '🎫 QR Scanner'],
+      ['bookings', 'All Bookings'],
+      ['short_stays', '☀️ Short stays'],
+      ...(canManagePricing
+        ? [
+          ['pricing', 'Pricing & offers'],
+          ['campaigns', '🎁 Holiday sales'],
+          ['sales', '⚡ Flash sales'],
+          ['advance', 'Advance codes'],
+          ['payments', 'Payments'],
+          ['content', 'Images & terms'],
+        ]
+        : []),
+      ...(canManageRoles ? [['customers', 'Admins']] : []),
+    ]
 
   return (
     <main className="min-h-screen bg-[#f3f5ef] text-[#173d35]">
@@ -974,11 +1013,10 @@ export default function AdminPage() {
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`admin-tab-motion whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-all cursor-pointer ${
-                tab === id
-                  ? 'admin-tab-active bg-[#173d35] text-white shadow-sm'
-                  : 'bg-white text-[#315d4c] hover:bg-[#eaf0e7]'
-              }`}
+              className={`admin-tab-motion whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-all cursor-pointer ${tab === id
+                ? 'admin-tab-active bg-[#173d35] text-white shadow-sm'
+                : 'bg-white text-[#315d4c] hover:bg-[#eaf0e7]'
+                }`}
             >
               {label}
             </button>
@@ -1010,6 +1048,7 @@ export default function AdminPage() {
             canDelete={canDelete}
             onUpdateTime={setTimeEditor}
             onMarkPaid={markPaid}
+            onPartialPay={recordPartialPayment}
             onMarkBalancePaid={markBalancePaid}
             onUpdateStatus={updateBooking}
             onResendReport={resendOwnerReport}
@@ -1032,6 +1071,7 @@ export default function AdminPage() {
             saved={saved}
             onSave={savePricing}
             onMarkPaid={markPaid}
+            onPartialPay={recordPartialPayment}
             onUpdateStatus={updateBooking}
             onDelete={deleteBooking}
           />

@@ -10,6 +10,7 @@ import {
   normalizeEmailAddress,
   isSameMailbox,
   partitionBookingEmailRecipients,
+  mergeAuthorizedReportRecipients,
   buildPaidBookingMailPayloads,
 } from '../../../lib/booking-email.js'
 
@@ -120,5 +121,55 @@ describe('Booking Email Isolation & Excel Attachment Security Suite', () => {
     assert.strictEqual(wpResult.guestMail.attachments.some((a) => String(a.filename).endsWith('.xlsx')), false)
     assert.ok(wpResult.guestMail.html.includes('Admits 8 Guest(s)'))
     assert.ok(wpResult.guestMail.html.includes('cid:waterpark-pass-qr'))
+  })
+
+  test('mergeAuthorizedReportRecipients includes primary/secondary super_admin & manager only (excludes staff/customer)', () => {
+    const merged = mergeAuthorizedReportRecipients({
+      profileRows: [
+        { email: 'primary.owner@siddhi.com', role: 'super_admin' },
+        { email: 'secondary.admin@siddhi.com', role: 'super_admin' },
+        { email: 'resort.manager@siddhi.com', role: 'manager' },
+        { email: 'gate.staff@siddhi.com', role: 'staff' },
+        { email: 'guest@example.com', role: 'customer' },
+      ],
+      envOwners: ['primary.owner@siddhi.com', 'gate.staff@siddhi.com', 'guest@example.com'],
+    })
+
+    assert.deepStrictEqual(merged, [
+      'primary.owner@siddhi.com',
+      'secondary.admin@siddhi.com',
+      'resort.manager@siddhi.com',
+    ])
+  })
+
+  test('partial payment emails include partial installment details for guest without Excel and full XLSX for secondary admin & manager', async () => {
+    const partialBooking = {
+      ...sampleBooking,
+      id: 'SFR-PART99',
+      service: '2 BHK Villa',
+      amount: 9500,
+      total_amount: 9500,
+      paid_amount: 3500,
+      pending_amount: 6000,
+      paid: true,
+      payment_status: 'advance',
+    }
+    const payload = await buildPaidBookingMailPayloads({
+      booking: partialBooking,
+      last30DaysBookings: [partialBooking],
+      paymentSource: 'Partial payment (Cash at Entrance)',
+      fromAddress: 'Siddhi Farms Resort and Water Park <noreply@siddhi.com>',
+      owners: ['primary@siddhi.com', 'secondary.admin@siddhi.com', 'manager@siddhi.com'],
+      partialPaidNow: 3500,
+      sendCustomer: true,
+      sendOwners: true,
+    })
+
+    assert.ok(payload.guestMail.subject.includes('Partial payment'))
+    assert.strictEqual(payload.guestMail.attachments, undefined)
+    assert.ok(payload.guestMail.html.includes('Payment received now'))
+    assert.ok(payload.guestMail.html.includes('Pending balance'))
+    assert.strictEqual(payload.ownerMails.length, 3)
+    assert.ok(payload.ownerMails.every((m) => m.attachments[0]?.filename.endsWith('.xlsx')))
   })
 })

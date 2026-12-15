@@ -337,3 +337,70 @@ export function extractPassTokenFromScan(rawInput) {
   // 4. Plain manual booking ID (e.g. "SFR-1234ABCD")
   return { token: '', bookingId: trimmed.toUpperCase() }
 }
+
+export const SCAN_HISTORY_WINDOW_DAYS = 15
+
+/**
+ * Extracts, filters, and sorts gate check-in history entries within the rolling window (default: 15 days).
+ * Respects manager station restrictions (`permittedLocations`).
+ *
+ * @param {Array<{ key?: string, value?: Object }>} passRows
+ * @param {Record<string, Object>} bookingsById
+ * @param {{ nowMs?: number, days?: number, permittedLocations?: string[] }} [options]
+ * @returns {Array<Object>}
+ */
+export function buildGateScanHistory(
+  passRows = [],
+  bookingsById = {},
+  {
+    nowMs = Date.now(),
+    days = SCAN_HISTORY_WINDOW_DAYS,
+    permittedLocations = [PassLocation.WATER_PARK, PassLocation.CANTEEN],
+  } = {}
+) {
+  const cutoffMs = nowMs - Math.max(1, Number(days) || SCAN_HISTORY_WINDOW_DAYS) * 24 * 60 * 60 * 1000
+  const allowedSet = new Set(Array.isArray(permittedLocations) ? permittedLocations : [])
+  const entries = []
+
+  for (const row of Array.isArray(passRows) ? passRows : []) {
+    const state = row?.value
+    if (!state || typeof state !== 'object') continue
+    const bookingId =
+      state.bookingId ||
+      (typeof row.key === 'string' && row.key.startsWith('wp_pass:')
+        ? row.key.slice('wp_pass:'.length)
+        : '')
+    if (!bookingId) continue
+
+    const booking = bookingsById[bookingId] || null
+    const logs = Array.isArray(state.logs) ? state.logs : []
+
+    for (const log of logs) {
+      if (!log || !allowedSet.has(log.location)) continue
+      const scannedMs = Date.parse(log.scannedAt || '')
+      if (!Number.isFinite(scannedMs) || scannedMs < cutoffMs || scannedMs > nowMs + 60_000) continue
+
+      entries.push({
+        id: `${bookingId}:${log.location}:${log.scannedAt}`,
+        bookingId,
+        guestName: booking?.name || 'Guest',
+        guestPhone: booking?.phone || '',
+        visitDate: booking?.check_in || '',
+        service: booking?.service || 'Water Park',
+        location: log.location,
+        locationLabel: log.locationLabel || PASS_LOCATION_META[log.location]?.shortLabel || log.location,
+        count: Number(log.count || 0),
+        totalAfter: Number(log.totalAfter || 0),
+        bookedTotal: Number(log.bookedTotal || booking?.guests || state.guests || 1),
+        managerEmail: log.managerEmail || '',
+        managerName: log.managerName || '',
+        managerRole: log.managerRole || 'staff',
+        scannedAt: log.scannedAt,
+        _ms: scannedMs,
+      })
+    }
+  }
+
+  entries.sort((a, b) => b._ms - a._ms)
+  return entries.map(({ _ms, ...clean }) => clean)
+}

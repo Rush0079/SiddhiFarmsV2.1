@@ -18,6 +18,7 @@ export default function ShortStaysPanel({
   saved = false,
   onSave,
   onMarkPaid,
+  onPartialPay,
   onUpdateStatus,
   onDelete,
 }) {
@@ -132,17 +133,43 @@ export default function ShortStaysPanel({
                     ₹{Number(b.amount).toLocaleString('en-IN')}
                   </td>
                   <td className="py-3">
-                    {b.paid ? (
+                    {b.pending_amount > 0 ? (
+                      <div className="flex flex-col items-start gap-1">
+                        <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">
+                          Adv. ₹{Number(b.paid_amount || (b.paid ? b.amount : 0)).toLocaleString('en-IN')} · ₹{Number(b.pending_amount).toLocaleString('en-IN')} Pending
+                        </span>
+                        {canManageBookings && onPartialPay && (
+                          <button
+                            onClick={() => onPartialPay(b)}
+                            className="rounded-full border border-amber-500/60 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                          >
+                            Partial payment
+                          </button>
+                        )}
+                      </div>
+                    ) : b.paid ? (
                       <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
                         Paid ✓
                       </span>
-                    ) : canManageBookings && onMarkPaid ? (
-                      <button
-                        onClick={() => onMarkPaid(b)}
-                        className="rounded-full border border-[#b7c7b8] px-2 py-0.5 text-[10px] font-medium text-[#315d4c] hover:bg-[#e3eee1]"
-                      >
-                        Mark paid
-                      </button>
+                    ) : canManageBookings && (onMarkPaid || onPartialPay) ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {onMarkPaid && (
+                          <button
+                            onClick={() => onMarkPaid(b)}
+                            className="rounded-full border border-[#b7c7b8] px-2 py-0.5 text-[10px] font-medium text-[#315d4c] hover:bg-[#e3eee1] cursor-pointer"
+                          >
+                            Mark paid
+                          </button>
+                        )}
+                        {onPartialPay && (
+                          <button
+                            onClick={() => onPartialPay(b)}
+                            className="rounded-full border border-amber-500/60 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                          >
+                            Partial payment
+                          </button>
+                        )}
+                      </div>
                     ) : (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                         Unpaid

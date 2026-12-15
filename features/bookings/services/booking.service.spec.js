@@ -15,6 +15,8 @@ import {
   toIstExcelDate,
   formatIstIsoDate,
   getBookingCategory,
+  getBookingPaymentTotals,
+  computePartialPaymentSettlement,
 } from '../models/booking.model.js'
 
 describe('Booking Model & Validation Suite', () => {
@@ -149,5 +151,56 @@ describe('Booking Model & Validation Suite', () => {
     assert.strictEqual(getBookingCategory({ service: 'One Day Tour' }), 'Resort')
     assert.strictEqual(getBookingCategory({ service: 'Wedding Ceremony' }), 'Resort')
     assert.strictEqual(getBookingCategory(null), 'Resort')
+  })
+
+  test('computePartialPaymentSettlement records installment payments cleanly with boundary guards', () => {
+    const unpaidBooking = {
+      id: 'SFR-PART01',
+      amount: 4500,
+      total_amount: 4500,
+      paid_amount: 0,
+      pending_amount: 0,
+      paid: false,
+    }
+
+    assert.deepStrictEqual(getBookingPaymentTotals(unpaidBooking), {
+      totalAmount: 4500,
+      paidSoFar: 0,
+      remainingBalance: 4500,
+    })
+
+    // First cash partial payment at entrance
+    const step1 = computePartialPaymentSettlement(unpaidBooking, 1500)
+    assert.strictEqual(step1.ok, true)
+    assert.strictEqual(step1.received, 1500)
+    assert.strictEqual(step1.paidAmount, 1500)
+    assert.strictEqual(step1.pendingAmount, 3000)
+    assert.strictEqual(step1.paymentStatus, 'advance')
+    assert.strictEqual(step1.isFullyPaid, false)
+
+    // Second partial payment settling remaining balance in full
+    const updatedBooking = {
+      ...unpaidBooking,
+      paid: true,
+      paid_amount: step1.paidAmount,
+      pending_amount: step1.pendingAmount,
+      payment_status: step1.paymentStatus,
+    }
+    const step2 = computePartialPaymentSettlement(updatedBooking, 3000)
+    assert.strictEqual(step2.ok, true)
+    assert.strictEqual(step2.paidAmount, 4500)
+    assert.strictEqual(step2.pendingAmount, 0)
+    assert.strictEqual(step2.paymentStatus, 'full')
+    assert.strictEqual(step2.isFullyPaid, true)
+
+    // Boundary rejections: 0, negative, NaN, over-balance, and fully-paid bookings
+    assert.strictEqual(computePartialPaymentSettlement(unpaidBooking, 0).ok, false)
+    assert.strictEqual(computePartialPaymentSettlement(unpaidBooking, -500).ok, false)
+    assert.strictEqual(computePartialPaymentSettlement(unpaidBooking, 'abc').ok, false)
+    assert.strictEqual(computePartialPaymentSettlement(updatedBooking, 3500).ok, false)
+    assert.strictEqual(
+      computePartialPaymentSettlement({ ...updatedBooking, paid_amount: 4500, pending_amount: 0 }, 100).ok,
+      false
+    )
   })
 })

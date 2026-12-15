@@ -99,6 +99,7 @@ import {
   handleGetPublicWaterParkPass,
   handleLookupWaterParkPass,
   handleCheckInWaterParkPass,
+  handleGetWaterParkPassHistory,
 } from '@/lib/api/handlers/waterpark-pass'
 
 /**
@@ -187,12 +188,15 @@ export async function GET(request, { params }) {
       return handleGetFlashSale(admin)
     }
 
-    // 14. GET /api/waterpark-pass/public & /api/waterpark-pass/lookup
+    // 14. GET /api/waterpark-pass/public, /lookup, & /history
     if (path[0] === 'waterpark-pass' && path[1] === 'public') {
       return handleGetPublicWaterParkPass(admin, request)
     }
     if (path[0] === 'waterpark-pass' && path[1] === 'lookup') {
       return handleLookupWaterParkPass(admin, request)
+    }
+    if (path[0] === 'waterpark-pass' && path[1] === 'history') {
+      return handleGetWaterParkPassHistory(admin, request)
     }
 
     console.warn(`[API:ROUTER:NOT_FOUND] Unrecognized GET path: /api/${routeKey}`)
