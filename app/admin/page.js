@@ -69,6 +69,10 @@ const FlashSaleTab = nextDynamic(() => import('@/components/admin/flash-sale-tab
 const AdvanceCodesTab = nextDynamic(() => import('@/components/admin/advance-codes-tab'), { ssr: false, loading: TabFallback })
 const PaymentsTab = nextDynamic(() => import('@/components/admin/payments-tab'), { ssr: false, loading: TabFallback })
 const ContentTab = nextDynamic(() => import('@/components/admin/content-tab'), { ssr: false, loading: TabFallback })
+const InstagramTab = nextDynamic(
+  () => import('@/features/instagram').then((mod) => mod.InstagramAdminPanel),
+  { ssr: false, loading: TabFallback }
+)
 const TeamTab = nextDynamic(() => import('@/components/admin/team-tab'), { ssr: false, loading: TabFallback })
 const TimeEditorModal = nextDynamic(() => import('@/components/admin/time-editor-modal'), { ssr: false })
 const SuperAdminOtpModal = nextDynamic(() => import('@/components/admin/super-admin-otp-modal'), { ssr: false })
@@ -1002,6 +1006,7 @@ export default function AdminPage() {
           ['sales', '⚡ Flash sales'],
           ['advance', 'Advance codes'],
           ['payments', 'Payments'],
+          ['instagram', '📸 Instagram'],
           ['content', 'Images & terms'],
         ]
         : []),
@@ -1035,7 +1040,7 @@ export default function AdminPage() {
         <AdminStatsCards summary={summary} />
 
         {/* 3. Navigation Bar */}
-        <nav className="mt-8 flex gap-2 overflow-x-auto border-b border-[#dfe7dc] pb-3" aria-label="Admin sections">
+        <nav className="mt-8 flex flex-wrap gap-2 border-b border-[#dfe7dc] pb-3" aria-label="Admin sections">
           {sections.map(([id, label]) => (
             <button
               key={id}
@@ -1176,6 +1181,18 @@ export default function AdminPage() {
           />
         )}
 
+        {/* 10b. Dedicated Instagram Reels & Bio Deep-Links Tab */}
+        {canManagePricing && tab === 'instagram' && (
+          <section className="mt-8 rounded-2xl border border-[#dfe7dc] bg-white p-6 shadow-xs">
+            <InstagramTab
+              showcase={instagramShowcase}
+              setShowcase={setInstagramShowcase}
+              saved={instagramSaved}
+              onSave={saveInstagramShowcase}
+            />
+          </section>
+        )}
+
         {/* 11. Tab 8: Media Library & Booking Terms */}
         {canManagePricing && tab === 'content' && (
           <ContentTab
@@ -1191,10 +1208,6 @@ export default function AdminPage() {
             setTermsText={setTermsText}
             termsSaved={termsSaved}
             onSaveTerms={saveBookingTerms}
-            instagramShowcase={instagramShowcase}
-            setInstagramShowcase={setInstagramShowcase}
-            instagramSaved={instagramSaved}
-            onSaveInstagram={saveInstagramShowcase}
           />
         )}
 

@@ -3,7 +3,6 @@
 import React, { useRef } from 'react'
 import { Image as ImageIcon, RotateCcw, Upload, Loader2, ScrollText, Check, Save } from 'lucide-react'
 import { IMAGE_SECTIONS } from '@/lib/siteImages'
-import { InstagramAdminPanel } from '@/features/instagram'
 import { ContentManagerDefaults } from './content-manager.model'
 import styles from './content-manager.module.css'
 
@@ -20,10 +19,6 @@ export default function ContentManager({
   setTermsText,
   termsSaved = false,
   onSaveTerms,
-  instagramShowcase,
-  setInstagramShowcase,
-  instagramSaved = false,
-  onSaveInstagram,
 }) {
   const fileInputRef = useRef(null)
 
@@ -184,18 +179,6 @@ export default function ContentManager({
           </button>
         </div>
       </section>
-
-      {/* ─── Instagram Showcase & Deep-Link Manager ─────────────────────── */}
-      {instagramShowcase && (
-        <section className={styles.cardSection}>
-          <InstagramAdminPanel
-            showcase={instagramShowcase}
-            setShowcase={setInstagramShowcase}
-            saved={instagramSaved}
-            onSave={onSaveInstagram}
-          />
-        </section>
-      )}
     </div>
   )
 }
