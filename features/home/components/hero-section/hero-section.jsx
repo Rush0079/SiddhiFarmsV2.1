@@ -2,11 +2,19 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { ArrowUpRight, Sparkles, Waves } from 'lucide-react'
+import { ArrowUpRight, Sparkles, Star, Waves } from 'lucide-react'
 import { HeroSectionDefaults } from './hero-section.model'
 import styles from './hero-section.module.css'
 
-export default function HeroSection({ heroImage, onBookingOpen, onWaterParkBookingOpen }) {
+export default function HeroSection({
+  heroImage,
+  onBookingOpen,
+  onWaterParkBookingOpen,
+  googleReviews = null,
+}) {
+  const showRatingBadge = googleReviews?.enabled !== false
+  const ratingScore = Number(googleReviews?.rating || 4.9).toFixed(1)
+  const reviewCount = Number(googleReviews?.reviewCount ?? 103)
   return (
     <section
       id="top"
@@ -54,6 +62,24 @@ export default function HeroSection({ heroImage, onBookingOpen, onWaterParkBooki
           >
             {HeroSectionDefaults.SUPPORTING_COPY}
           </motion.p>
+
+          {/* Verified Google Rating Trust Pill */}
+          {showRatingBadge && (
+            <motion.a
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.38 }}
+              href="#reviews"
+              className="mt-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-white/25 bg-black/30 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:border-[#f6bd50]/70 hover:bg-black/45"
+            >
+              <span className="inline-flex items-center gap-0.5 text-[#f6bd50]">
+                <Star size={13} fill="currentColor" />
+                <span className="font-bold">{ratingScore}</span>
+              </span>
+              <span className="text-white/85">· {reviewCount} Google Reviews</span>
+              <span className="text-[#e3c77c]">Rate us →</span>
+            </motion.a>
+          )}
 
           {/* Call-to-Action Buttons */}
           <motion.div

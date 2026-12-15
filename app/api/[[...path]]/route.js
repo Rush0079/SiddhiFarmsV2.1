@@ -69,6 +69,10 @@ import {
   handlePostInstagramShowcase,
 } from '@/lib/api/handlers/instagram'
 import {
+  handleGetGoogleReviews,
+  handlePostGoogleReviews,
+} from '@/lib/api/handlers/google-reviews'
+import {
   handleGetPaymentConfig,
   handlePostPaymentConfig,
   handleUploadPaymentQr,
@@ -162,6 +166,11 @@ export async function GET(request, { params }) {
     // 7b. GET /api/instagram-showcase
     if (path[0] === 'instagram-showcase') {
       return handleGetInstagramShowcase(admin)
+    }
+
+    // 7c. GET /api/google-reviews
+    if (path[0] === 'google-reviews') {
+      return handleGetGoogleReviews(admin)
     }
 
     // 8. GET /api/payments/config
@@ -294,6 +303,11 @@ export async function POST(request, { params }) {
     // 9b. POST /api/instagram-showcase
     if (path[0] === 'instagram-showcase') {
       return handlePostInstagramShowcase(admin, body, request)
+    }
+
+    // 9c. POST /api/google-reviews
+    if (path[0] === 'google-reviews') {
+      return handlePostGoogleReviews(admin, body, request)
     }
 
     // 10. POST /api/payments/config

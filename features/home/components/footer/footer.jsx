@@ -2,15 +2,17 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { MapPin, Phone, Instagram } from 'lucide-react'
+import { MapPin, Phone, Instagram, Star } from 'lucide-react'
 import SiddhiLogo from '@/components/siddhi-logo'
 import { SiddhiLogoBrand } from '@/shared/components/siddhi-logo/siddhi-logo.model'
 import { FooterDefaults } from './footer.model'
 import styles from './footer.module.css'
 
-export default function Footer({ instagramUrl, instagramHandle } = {}) {
+export default function Footer({ instagramUrl, instagramHandle, googleReviewUrl, googleRating } = {}) {
   const activeInstagramUrl = instagramUrl || FooterDefaults.INSTAGRAM_URL
   const activeInstagramLabel = instagramHandle ? `@${instagramHandle}` : 'Instagram'
+  const activeGoogleReviewUrl = googleReviewUrl || FooterDefaults.MAPS_URL
+  const activeGoogleRating = Number(googleRating || 4.9).toFixed(1)
   return (
     <footer id="contact" className={styles.footerSection}>
       <div className={`container ${styles.footerGrid}`}>
@@ -87,6 +89,17 @@ export default function Footer({ instagramUrl, instagramHandle } = {}) {
               aria-label="Visit Siddhi Farms Resort and Water Park on Instagram"
             >
               <Instagram size={14} className="text-[#d5b36a]" /> {activeInstagramLabel}
+            </motion.a>
+            <motion.a
+              whileHover={{ x: 6, color: '#f6bd50' }}
+              transition={{ duration: 0.2 }}
+              className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-[#f6bd50] transition-colors"
+              href={activeGoogleReviewUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Rate Siddhi Farms Resort and Water Park on Google"
+            >
+              <Star size={14} className="text-[#d5b36a]" fill="currentColor" /> {activeGoogleRating} ★ Review us on Google
             </motion.a>
           </div>
         </motion.div>

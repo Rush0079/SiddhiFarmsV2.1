@@ -45,6 +45,7 @@ import { summarizeBookingEmailStatus, getBookingPaymentTotals } from '@/features
 import { canRoleManipulateBookings } from '@/features/bookings/components/bookings-table/bookings-table.model'
 import { getPrimaryOwnerId } from '@/features/team-access/models/team.model'
 import { normalizeInstagramShowcase } from '@/features/instagram/models/instagram.model'
+import { normalizeGoogleReviewsConfig } from '@/features/home/components/google-reviews/google-reviews.model'
 
 // ─── Admin Domain Components (Code-Split per Tab/Modal) ───────────────────
 import AdminHeader from '@/components/admin/admin-header'
@@ -71,6 +72,10 @@ const PaymentsTab = nextDynamic(() => import('@/components/admin/payments-tab'),
 const ContentTab = nextDynamic(() => import('@/components/admin/content-tab'), { ssr: false, loading: TabFallback })
 const InstagramTab = nextDynamic(
   () => import('@/features/instagram').then((mod) => mod.InstagramAdminPanel),
+  { ssr: false, loading: TabFallback }
+)
+const GoogleReviewsTab = nextDynamic(
+  () => import('@/features/home').then((mod) => mod.GoogleReviewsAdminPanel),
   { ssr: false, loading: TabFallback }
 )
 const TeamTab = nextDynamic(() => import('@/components/admin/team-tab'), { ssr: false, loading: TabFallback })
@@ -133,6 +138,8 @@ export default function AdminPage() {
   const [termsSaved, setTermsSaved] = useState(false)
   const [instagramShowcase, setInstagramShowcase] = useState(() => normalizeInstagramShowcase(null))
   const [instagramSaved, setInstagramSaved] = useState(false)
+  const [googleReviews, setGoogleReviews] = useState(() => normalizeGoogleReviewsConfig(null))
+  const [googleReviewsSaved, setGoogleReviewsSaved] = useState(false)
   const [qrUploading, setQrUploading] = useState(false)
   const [uploadingKey, setUploadingKey] = useState(null)
   const [pendingImageKey, setPendingImageKey] = useState(null)
@@ -201,6 +208,9 @@ export default function AdminPage() {
     if (payload.flashSaleConfig) setFlashSale(payload.flashSaleConfig)
     if (payload.instagramShowcase) {
       setInstagramShowcase(normalizeInstagramShowcase(payload.instagramShowcase))
+    }
+    if (payload.googleReviews) {
+      setGoogleReviews(normalizeGoogleReviewsConfig(payload.googleReviews))
     }
     setCustomers(Array.isArray(payload.customers) ? payload.customers : [])
     return true
@@ -705,6 +715,27 @@ export default function AdminPage() {
     showToast('Instagram showcase & bio settings saved!')
   }
 
+  async function saveGoogleReviews(nextConfig) {
+    const res = await adminFetch('/api/google-reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(nextConfig || googleReviews),
+    })
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) return
+      const data = await res.json().catch(() => ({}))
+      showError('Save Failed', data.error || 'Could not save Google Reviews settings')
+      return
+    }
+    const data = await res.json().catch(() => ({}))
+    if (data.googleReviews) {
+      setGoogleReviews(normalizeGoogleReviewsConfig(data.googleReviews))
+    }
+    setGoogleReviewsSaved(true)
+    setTimeout(() => setGoogleReviewsSaved(false), 1800)
+    showToast('Google Reviews settings saved!')
+  }
+
   // ─── Domain Handlers: Flash Sale ──────────────────────────────────────────
   async function uploadBannerImage(file) {
     setBannerUploading(true)
@@ -1006,7 +1037,7 @@ export default function AdminPage() {
           ['sales', '⚡ Flash sales'],
           ['advance', 'Advance codes'],
           ['payments', 'Payments'],
-          ['instagram', '📸 Instagram'],
+          ['instagram', '📸 Instagram & Reviews'],
           ['content', 'Images & terms'],
         ]
         : []),
@@ -1181,16 +1212,26 @@ export default function AdminPage() {
           />
         )}
 
-        {/* 10b. Dedicated Instagram Reels & Bio Deep-Links Tab */}
+        {/* 10b. Dedicated Instagram Reels & Google Reviews Tab */}
         {canManagePricing && tab === 'instagram' && (
-          <section className="mt-8 rounded-2xl border border-[#dfe7dc] bg-white p-6 shadow-xs">
-            <InstagramTab
-              showcase={instagramShowcase}
-              setShowcase={setInstagramShowcase}
-              saved={instagramSaved}
-              onSave={saveInstagramShowcase}
-            />
-          </section>
+          <div className="mt-8 space-y-6">
+            <section className="rounded-2xl border border-[#dfe7dc] bg-white p-6 shadow-xs">
+              <InstagramTab
+                showcase={instagramShowcase}
+                setShowcase={setInstagramShowcase}
+                saved={instagramSaved}
+                onSave={saveInstagramShowcase}
+              />
+            </section>
+            <section className="rounded-2xl border border-[#dfe7dc] bg-white p-6 shadow-xs">
+              <GoogleReviewsTab
+                config={googleReviews}
+                setConfig={setGoogleReviews}
+                saved={googleReviewsSaved}
+                onSave={saveGoogleReviews}
+              />
+            </section>
+          </div>
         )}
 
         {/* 11. Tab 8: Media Library & Booking Terms */}

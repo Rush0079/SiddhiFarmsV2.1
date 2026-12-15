@@ -13,5 +13,7 @@ export { default as StorySection } from './components/story-section/story-sectio
 export { default as ExperiencesGrid } from './components/experiences-grid/experiences-grid.jsx';
 export { default as AdventureSection } from './components/adventure-section/adventure-section.jsx';
 export { default as GallerySection } from './components/gallery-section/gallery-section.jsx';
+export { default as GoogleReviewsSection } from './components/google-reviews/google-reviews.jsx';
+export { default as GoogleReviewsAdminPanel } from './components/google-reviews/google-reviews-admin-panel.jsx';
 export { default as Navbar } from './components/navbar/navbar.jsx';
 export { default as Footer } from './components/footer/footer.jsx';

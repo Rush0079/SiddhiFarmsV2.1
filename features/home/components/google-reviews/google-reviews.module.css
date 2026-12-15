@@ -1,0 +1,45 @@
+.reviewsSection {
+  background-color: #fcfbf7;
+  padding-top: 5.5rem;
+  padding-bottom: 5.5rem;
+}
+
+.layoutGrid {
+  display: grid;
+  gap: 2rem;
+  align-items: stretch;
+}
+
+@media (min-width: 1024px) {
+  .layoutGrid {
+    grid-template-columns: 0.95fr 1.25fr;
+  }
+}
+
+.summaryCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid rgba(213, 179, 106, 0.35);
+  background: linear-gradient(155deg, #173d35 0%, #102b25 100%);
+  padding: 2.25rem;
+  color: #ffffff;
+  box-shadow: 0 24px 54px -20px rgba(23, 61, 53, 0.45);
+}
+
+.highlightCard {
+  border-radius: 1.25rem;
+  border: 1px solid #dfe7dc;
+  background-color: #ffffff;
+  padding: 1.35rem 1.5rem;
+  box-shadow: 0 6px 20px -12px rgba(23, 61, 53, 0.12);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.highlightCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -14px rgba(23, 61, 53, 0.2);
+}

@@ -51,6 +51,8 @@ import {
   normalizeInstagramShowcase,
   parseBookingDeepLinkParams,
 } from '@/features/instagram/models/instagram.model'
+import { GoogleReviewsSection } from '@/features/home'
+import { normalizeGoogleReviewsConfig } from '@/features/home/components/google-reviews/google-reviews.model'
 
 const BookingForm = dynamic(() => import('@/components/customer/booking-form'), { ssr: false })
 
@@ -91,6 +93,9 @@ export default function HomePage() {
 
   /** @state {string} initialCouponCode - Optional promo code pre-filled from Instagram bio/story links */
   const [initialCouponCode, setInitialCouponCode] = useState('')
+
+  /** @state {Object} googleReviews - Verified Google rating & review links */
+  const [googleReviews, setGoogleReviews] = useState(() => normalizeGoogleReviewsConfig(null))
 
   /** @memo supabase - Supabase browser client singleton */
   const supabase = useMemo(() => createSupabaseBrowserClient(), [])
@@ -188,6 +193,9 @@ export default function HomePage() {
         if (data?.instagramShowcase) {
           setInstagramShowcase(normalizeInstagramShowcase(data.instagramShowcase))
         }
+        if (data?.googleReviews) {
+          setGoogleReviews(normalizeGoogleReviewsConfig(data.googleReviews))
+        }
         if (data?.flashSale?.active && data?.flashSale?.sale) {
           setFlashSale(data.flashSale.sale)
         } else {
@@ -199,6 +207,7 @@ export default function HomePage() {
         fetch('/api/pricing').then((r) => (r.ok ? r.json() : {})).then((d) => active && setPricing(d)).catch(() => {})
         fetch('/api/images').then((r) => (r.ok ? r.json() : {})).then((d) => active && setImages(d || {})).catch(() => {})
         fetch('/api/instagram-showcase').then((r) => (r.ok ? r.json() : null)).then((d) => active && d && setInstagramShowcase(normalizeInstagramShowcase(d))).catch(() => {})
+        fetch('/api/google-reviews').then((r) => (r.ok ? r.json() : null)).then((d) => active && d && setGoogleReviews(normalizeGoogleReviewsConfig(d))).catch(() => {})
         fetch(`/api/flash-sale?t=${Date.now()}`, { cache: 'no-store' })
           .then((r) => (r.ok ? r.json() : null))
           .then((d) => active && setFlashSale(d?.active && d?.sale ? d.sale : null))
@@ -301,6 +310,7 @@ export default function HomePage() {
         {/* 2. Hero Section */}
         <HeroSection
           heroImage={img('homeHero')}
+          googleReviews={googleReviews}
           onBookingOpen={() => setBookingMode('resort')}
           onWaterParkBookingOpen={() => setBookingMode('water_park')}
         />
@@ -333,6 +343,9 @@ export default function HomePage() {
         {/* 8. Coming Soon Adventure Teaser */}
         <AdventureSection img={img} />
 
+        {/* 8b. Verified Google Reviews & One-Tap Rate Us Section */}
+        <GoogleReviewsSection config={googleReviews} />
+
         {/* 9. Photo Gallery Showcase Grid */}
         <GallerySection
           img={img}
@@ -347,6 +360,8 @@ export default function HomePage() {
         <Footer
           instagramUrl={instagramShowcase.profileUrl}
           instagramHandle={instagramShowcase.handle}
+          googleReviewUrl={googleReviews.writeReviewUrl}
+          googleRating={googleReviews.rating}
         />
 
         {/* 11. Interactive Multi-Step Reservation Modal */}
