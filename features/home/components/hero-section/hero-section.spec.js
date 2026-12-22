@@ -8,4 +8,10 @@ describe('HeroSection Component Suite', () => {
     assert.equal(HeroSectionDefaults.WATER_PARK_CTA, 'Water Park Bookings');
     assert.equal(HeroSectionDefaults.TAGLINE, 'Farm stays · Agro tourism · Celebrations');
   });
+
+  it('HeroSectionDefaults provides the updated hero headline', () => {
+    assert.equal(HeroSectionDefaults.HEADLINE_PART1, 'Come for the ');
+    assert.equal(HeroSectionDefaults.HEADLINE_EM, 'green');
+    assert.equal(HeroSectionDefaults.HEADLINE_PART2, 'And Stay for the feeling.');
+  });
 });
